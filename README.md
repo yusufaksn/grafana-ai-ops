@@ -2,16 +2,16 @@
 
 AI-powered observability assistant for investigating application performance, service health, and database issues through natural-language questions.
 
-Built with Kotlin, Spring Boot, Spring AI, and Grafana MCP, the application combines metrics from Prometheus and logs from Loki to support evidence-based troubleshooting. It supports both local and cloud language models while keeping prompt management, MCP connectivity, and tool access centralized in the AI Ops service.
+Built with Kotlin, Spring Boot, Spring AI, and Grafana MCP, it combines Prometheus metrics and Loki logs with centralized AI orchestration and authenticated API access.
 
-## Key Features
+## Features
 
-- **Multi-provider LLM support:** Ollama (default), OpenAI, Anthropic Claude, and Google Gemini.
-- **Centralized AI orchestration:** provider-independent chat handling, system prompts, and controlled MCP tool access.
-- **Observability-driven analysis:** investigate service availability, performance metrics, application logs, and slow PostgreSQL queries.
-- **Read-only MCP integration:** authenticated Streamable HTTP transport and restricted Grafana tools.
-- **Streaming API:** standard JSON responses and Server-Sent Events (SSE).
-- **Docker Compose deployment:** application, database, observability stack, and MCP server in a single environment.
+- Local and cloud LLM support: Ollama, OpenAI, Anthropic Claude, and Google Gemini.
+- Centralized system prompts and restricted, read-only MCP tool access.
+- JWT authentication and role-based access control (`ADMIN`, `USER`).
+- Admin-only user management with BCrypt password hashing and soft deletion.
+- JSON and Server-Sent Events (SSE) chat APIs.
+- Separate PostgreSQL databases, Flyway migrations, and Docker Compose deployment.
 
 ## Architecture
 
@@ -29,7 +29,8 @@ flowchart TB
 
     subgraph COMPOSE["Docker Compose · grafana-ai-ops"]
         subgraph AI["AI & MCP Layer"]
-            APP["AI Ops Service · :8081<br/>Kotlin / Spring Boot / Spring AI<br/>System prompt · Tool allowlist"]
+            APP["AI Ops Service · :8081<br/>Kotlin / Spring Boot / Spring AI<br/>JWT · User management<br/>System prompt · Tool allowlist"]
+            AIDB[("AI Ops PostgreSQL 17<br/>:5433 · Users")]
             MCP["Grafana MCP · :8000<br/>Authenticated · Read-only"]
         end
 
@@ -42,11 +43,12 @@ flowchart TB
 
         subgraph WORKLOAD["Monitored Workload"]
             TICKET["Ticket Service · :8080<br/>Spring Boot / Actuator"]
-            DB[("PostgreSQL 17<br/>:5432")]
+            DB[("Ticket PostgreSQL 17<br/>:5432")]
         end
     end
 
-    CLIENT -->|REST / SSE| APP
+    CLIENT -->|"REST / SSE · JWT"| APP
+    APP -->|JPA| AIDB
     APP <-->|"Default · HTTP"| LOCAL
     APP <-.->|HTTPS| OPENAI
     APP <-.->|HTTPS| CLAUDE
@@ -69,7 +71,7 @@ flowchart TB
     classDef workload fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
 
     class CLIENT client
-    class APP,MCP ai
+    class APP,MCP,AIDB ai
     class LOCAL local
     class OPENAI,CLAUDE,GEMINI cloud
     class GRAFANA,PROM,LOKI,ALLOY obs
@@ -82,7 +84,7 @@ flowchart TB
     style WORKLOAD fill:#EFF6FF,stroke:#93C5FD,color:#1E40AF
 ```
 
-Grafana Alloy collects container logs through the mounted Docker socket (`/var/run/docker.sock`); the diagram highlights the monitored workload. Ollama runs outside Docker Compose on the host machine. OpenAI, Claude, and Gemini are optional cloud providers. The AI Ops service uses one configured provider at a time; switching providers does not change the Grafana MCP connection or the observability pipeline.
+The AI Ops service selects a single LLM provider at startup. Spring AI executes approved tools through Grafana MCP and returns an analysis based on the retrieved metrics and logs. Ollama runs on the host; cloud providers are optional. Database ports shown above are host ports.
 
 ## Screenshots
 
@@ -96,302 +98,153 @@ Grafana Alloy collects container logs through the mounted Docker socket (`/var/r
 
 ## Technology Stack
 
-| Component | Responsibility |
-|---|---|
-| Kotlin, Spring Boot, Spring AI | AI Ops API, model integration, prompt management, and tool calling |
-| Ollama, OpenAI, Anthropic, Google GenAI | Local or cloud LLM inference |
-| Grafana MCP | Authenticated, read-only access to Grafana tools |
-| Grafana | Observability interface and datasource access |
-| Prometheus | Application metrics collection and querying |
-| Loki | Log storage and querying |
-| Grafana Alloy | Docker container log collection and forwarding |
-| Ticket Service | Monitored Spring Boot application |
-| PostgreSQL 17 | Ticket Service database |
-| Docker Compose | Service deployment and internal networking |
-
-## Request Flow
-
-1. The client sends a natural-language question to the AI Ops API.
-2. Spring AI sends the centralized system prompt, user question, and approved tool definitions to the selected LLM.
-3. The model determines which tools are needed for the investigation.
-4. Spring AI executes the requested tools through Grafana MCP using Streamable HTTP.
-5. Grafana retrieves metrics from Prometheus or logs from Loki.
-6. Tool results are returned to the selected model. Additional tool calls may be made when more evidence is needed.
-7. The AI Ops API returns the analysis as JSON or an SSE stream.
+Kotlin, Java 21, Spring Boot, Spring AI, Spring Security, Spring Data JPA, PostgreSQL 17, Flyway, Grafana MCP, Prometheus, Loki, Grafana Alloy, Docker Compose.
 
 ## Getting Started
 
-### Requirements
+### 1. Configure the environment
 
-- Docker with Docker Compose.
-- Ollama installed on the host machine when using the default local provider.
-- An API key for the selected provider when using OpenAI, Claude, or Gemini.
-- Java 21 and Maven only if running or building the Spring Boot services directly on the host.
+Requires Docker with Docker Compose, and either a local Ollama instance or a cloud LLM API key. Java 21 is required when running the Spring Boot services on the host.
 
-### 1. Configure environment variables
+Copy `.env.example` to `.env` in the project root and configure both PostgreSQL databases, Grafana, and the selected AI provider.
 
-Create a `.env` file in the project root using the following template. Keep real credentials out of version control.
-
-```dotenv
-# PostgreSQL
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=tickets
-DB_USER=tickets
-DB_PASSWORD=change-this-password
-
-# Grafana
-GRAFANA_ADMIN_USER=admin
-GRAFANA_ADMIN_PASSWORD=change-this-password
-
-# Grafana MCP
-GRAFANA_SERVICE_ACCOUNT_TOKEN=bootstrap-placeholder
-MCP_GRAFANA_SERVER_TOKEN=replace-with-generated-mcp-server-token
-
-# AI Provider (ollama, openai, anthropic, google-genai)
-AI_PROVIDER=ollama
-
-# Ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen3.5:9b
-
-# OpenAI
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-5-mini
-
-# Anthropic
-ANTHROPIC_API_KEY=
-ANTHROPIC_MODEL=claude-haiku-4-5
-
-# Google Gemini
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-The Compose configuration overrides local host addresses with the appropriate Docker network addresses. The placeholder Grafana service account token is only for the initial startup and must be replaced before starting the MCP server.
-
-### 2. Generate the MCP server token
-
-Generate a random 32-byte token and set it as `MCP_GRAFANA_SERVER_TOKEN` in `.env`.
-
-**Windows PowerShell:**
-
-```powershell
-$bytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-[BitConverter]::ToString($bytes).Replace("-", "").ToLower()
-$rng.Dispose()
-```
-
-**Linux / macOS:**
+Generate separate random secrets for `MCP_GRAFANA_SERVER_TOKEN` and `JWT_SECRET`. For example, with OpenSSL:
 
 ```bash
 openssl rand -hex 32
+openssl rand -base64 32
 ```
 
-### 3. Start the observability stack
+Use the hexadecimal value for the MCP token and the Base64 value for the JWT secret. Configure the initial admin and token expiration:
 
-From the project root:
+```dotenv
+ADMIN_SEED_ENABLED=true
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=your-strong-password
+JWT_SECRET=your-generated-base64-secret
+JWT_ISSUER=grafana-ai-ops
+JWT_EXPIRATION_SECONDS=3600
+```
+
+Choose an admin password of at least 12 characters. Keep all real credentials in `.env`, not `.env.example`.
+
+### 2. Start Grafana and the databases
 
 ```bash
-docker compose up -d --build grafana prometheus loki alloy
+docker compose up -d --build grafana prometheus loki alloy ai-ops-postgres
 ```
 
-The Ticket Service and PostgreSQL are started through Compose dependencies.
+Open Grafana at [localhost:3000](http://localhost:3000). Verify the provisioned Prometheus (`http://prometheus:9090`) and Loki (`http://loki:3100`) datasources.
 
-Open Grafana at [http://localhost:3000](http://localhost:3000) and sign in using the credentials in `.env`.
+Under **Administration → Users and access → Service accounts**, create a service account with the **Viewer** role, generate its token, and set `GRAFANA_SERVICE_ACCOUNT_TOKEN` in `.env`.
 
-Verify that the following datasources exist. If they are not provisioned automatically, add them manually and select **Save & test**:
+### 3. Select an AI provider
 
-| Datasource | Internal URL |
-|---|---|
-| Prometheus (`prometheus`) | `http://prometheus:9090` |
-| Loki (`loki`) | `http://loki:3100` |
-
-### 4. Create a Grafana service account
-
-1. Open **Administration → Users and access → Service accounts**.
-2. Create a service account named `mcp-grafana` with the **Viewer** role.
-3. Select **Add service account token**, name it `mcp-token`, and copy the generated token.
-4. Replace `GRAFANA_SERVICE_ACCOUNT_TOKEN=bootstrap-placeholder` in `.env` with the generated value.
-
-The two tokens serve different purposes:
-
-| Variable | Authentication boundary |
-|---|---|
-| `MCP_GRAFANA_SERVER_TOKEN` | AI Ops service → Grafana MCP |
-| `GRAFANA_SERVICE_ACCOUNT_TOKEN` | Grafana MCP → Grafana HTTP API |
-
-### 5. Select an LLM provider
-
-Ollama is the default. To use a cloud provider, change `AI_PROVIDER` and supply only the corresponding API key.
-
-| Provider | `AI_PROVIDER` | Default model | Required configuration |
+| Provider | `AI_PROVIDER` | Default model | API key |
 |---|---|---|---|
-| Ollama | `ollama` | `qwen3.5:9b` | Running local Ollama instance |
+| Ollama | `ollama` | `qwen3.5:9b` | Not required |
 | OpenAI | `openai` | `gpt-5-mini` | `OPENAI_API_KEY` |
-| Anthropic Claude | `anthropic` | `claude-haiku-4-5` | `ANTHROPIC_API_KEY` |
+| Anthropic | `anthropic` | `claude-haiku-4-5` | `ANTHROPIC_API_KEY` |
 | Google Gemini | `google-genai` | `gemini-2.5-flash` | `GEMINI_API_KEY` |
 
-The model identifiers are configurable. Use a model that supports tool calling and is available to your account. Cloud APIs may incur usage charges.
-
-#### Local provider: Ollama (default)
-
-Install and start [Ollama](https://ollama.com/), then pull the model:
+For Ollama, start the local instance and pull the model:
 
 ```bash
 ollama pull qwen3.5:9b
 ```
 
-The Dockerized AI Ops service connects to Ollama through `http://host.docker.internal:11434`. Ensure Ollama is reachable from Docker. If needed, configure its bind address using `OLLAMA_HOST` and restart Ollama; restrict network access to trusted clients. On native Linux, a Docker host-gateway mapping may also be required.
+Use a model that supports tool calling. Cloud providers may incur usage charges.
 
-#### Cloud providers (optional)
-
-For example, to select OpenAI:
-
-```dotenv
-AI_PROVIDER=openai
-OPENAI_API_KEY=your-api-key
-OPENAI_MODEL=gpt-5-mini
-```
-
-Ollama is not required when a cloud provider is selected. The same approach applies to Anthropic and Google Gemini using their respective environment variables.
-
-### 6. Start the complete stack
-
-After configuring both MCP-related tokens and the selected LLM provider, run:
+### 4. Start the application
 
 ```bash
 docker compose up -d --build
 ```
 
-Check the service status and AI Ops logs:
+For containerized AI Ops, pass the database, JWT, admin seed, MCP, and selected provider environment variables to the service. Use `ai-ops-postgres:5432` for its database, `http://mcp-grafana:8000` for MCP, and `http://host.docker.internal:11434` for host Ollama (host-gateway mapping may be required on Linux).
 
-```bash
-docker compose ps
-docker compose logs --tail=100 mcp-grafana ai-ops-service
-```
+Alternatively, run the AI Ops service from its own directory with `./mvnw spring-boot:run` (Windows: `./mvnw.cmd spring-boot:run`) after starting the infrastructure and `mcp-grafana`.
 
-The AI Ops health endpoint is available at [http://localhost:8081/actuator/health](http://localhost:8081/actuator/health). Use an API request that requires live metrics or logs to verify the complete MCP and LLM integration.
+Flyway initializes the AI Ops database. When seeding is enabled and no active admin exists, the application initializes the admin account. After a successful seed, set `ADMIN_SEED_ENABLED=false`, remove the seed password, and restart or recreate the AI Ops service.
 
-### Switching providers
-
-Update `AI_PROVIDER`, the relevant API key, or the model name in `.env`, then recreate only the AI Ops service:
-
-```bash
-docker compose up -d --force-recreate --no-deps ai-ops-service
-```
-
-Provider selection takes effect at application startup. Rebuilding the image is not necessary for environment-only changes. Grafana, MCP, and the monitored services remain running.
-
-### Service endpoints
-
-| Service | Host endpoint | Docker network endpoint |
-|---|---|---|
-| AI Ops API | `http://localhost:8081` | `http://ai-ops-service:8081` |
-| Grafana MCP | `http://127.0.0.1:8000/mcp` | `http://mcp-grafana:8000/mcp` |
-| Grafana | `http://localhost:3000` | `http://grafana:3000` |
-| Prometheus | `http://localhost:9090` | `http://prometheus:9090` |
-| Loki | `http://localhost:3100` | `http://loki:3100` |
-| Alloy | `http://localhost:12345` | `http://alloy:12345` |
-| Ticket Service | `http://localhost:8080` | `http://ticket-service:8080` |
-| PostgreSQL | `localhost:5432` | `postgres:5432` |
-| Ollama (host) | `http://localhost:11434` | `http://host.docker.internal:11434` |
+Provider changes also require restarting or recreating the AI Ops service. Check health at [localhost:8081/actuator/health](http://localhost:8081/actuator/health).
 
 ## API
 
 Base URL: `http://localhost:8081`
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/ai/chat` | Standard JSON response |
-| `POST` | `/api/ai/chat/stream` | Server-Sent Events (SSE) response |
-| `GET` | `/actuator/health` | Application health status |
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/auth/login` | Public | Obtain a JWT |
+| POST | `/api/users` | ADMIN | Add a user |
+| GET | `/api/users` | ADMIN | List users |
+| PATCH | `/api/users/{id}` | ADMIN | Update a user |
+| DELETE | `/api/users/{id}` | ADMIN | Soft delete a user |
+| POST | `/api/ai/chat` | ADMIN / USER | JSON analysis |
+| POST | `/api/ai/chat/stream` | ADMIN / USER | SSE analysis |
 
-Example request body:
+There is no public registration endpoint. Both roles use the same login endpoint.
 
-```json
-{
-  "message": "Why is ticket-service slow?"
-}
+### Login
+
+```bash
+curl -X POST http://localhost:8081/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your-admin-password"}'
 ```
 
-### Standard response
+Use the returned JWT as a Bearer token for protected requests.
+
+### Chat
 
 ```bash
 curl -X POST http://localhost:8081/api/ai/chat \
+  -H 'Authorization: Bearer YOUR_JWT_TOKEN' \
   -H 'Content-Type: application/json' \
-  -d '{"message":"Is ticket-service up?"}'
+  -d '{"message":"Why is ticket-service slow?"}'
 ```
 
-### Streaming response
+For streaming, use `/api/ai/chat/stream` with `curl -N` and the `Accept: text/event-stream` header.
 
-```bash
-curl -N -X POST http://localhost:8081/api/ai/chat/stream \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: text/event-stream' \
-  -d '{"message":"Are there any slow PostgreSQL queries?"}'
-```
+## Slow Query Analysis
 
-The examples use Bash-compatible syntax. The same JSON body can be sent from any HTTP client.
-
-### Example investigation questions
-
-- Is `ticket-service` currently up?
-- Are there any slow PostgreSQL queries?
-- Is the application experiencing high request latency?
-- Are there errors in the application logs?
-- What do the available metrics and logs suggest about the root cause?
-
-## PostgreSQL Slow Query Logging
-
-Enable slow statement logging to investigate database performance through Loki.
-
-Connect to PostgreSQL using the database credentials configured in `.env`:
+To log slow PostgreSQL queries for investigation through Loki, connect to the Ticket Service database:
 
 ```bash
 docker exec -it gao-postgres psql -U tickets -d tickets
 ```
 
-Run:
-
 ```sql
 ALTER SYSTEM SET log_min_duration_statement = '100ms';
 SELECT pg_reload_conf();
-SHOW log_min_duration_statement;
 ```
 
-The final command should return `100ms`. PostgreSQL logs completed statements that meet or exceed this duration. Alloy collects the PostgreSQL container logs and forwards them to Loki, making the statements available for AI-assisted analysis through Grafana MCP. No database restart is required.
+Grafana Alloy forwards the database logs to Loki. Ask the AI Ops API whether there are any slow PostgreSQL queries.
 
 ## Security Notes
 
-- Keep API keys and both Grafana-related tokens private. Store them in `.env`, exclude it from version control, and use placeholders in `.env.example`.
-- Use a dedicated Grafana service account with the Viewer role and the minimum required permissions.
-- Grafana MCP requires a caller Bearer token and runs with `--disable-write`. The AI Ops service exposes only selected read-only tools to the model.
-- Restrict accepted MCP Host headers to the configured Docker service address and local host addresses. The published MCP port is bound to `127.0.0.1:8000`.
-- Keep system prompts and tool access centralized in the AI Ops service. Treat retrieved logs and tool results as untrusted data; read-only access does not eliminate prompt injection or data disclosure risks.
-- Cloud LLM providers may receive prompts, tool results, metrics, and log data. Review and redact sensitive data before enabling external processing.
-- Rotate credentials that are exposed. Do not log authorization headers or API keys.
-- This Compose configuration is intended for local development. Before production deployment, secure the AI Ops API and other published ports with appropriate authentication, TLS, and network access controls.
+- Keep `.env`, API keys, JWT secrets, and Grafana/MCP tokens out of version control. Rotate exposed credentials.
+- User passwords are hashed with BCrypt; user management is restricted to admins.
+- Grafana MCP uses authenticated Streamable HTTP, `--disable-write`, a restricted tool allowlist, and a dedicated Viewer service account.
+- Treat retrieved logs and tool results as untrusted data. Read-only tools do not eliminate prompt injection or data disclosure risks.
+- Cloud LLMs may receive metrics, logs, and tool results. Review sensitive data before enabling external processing.
+- The Compose setup targets local development. Use TLS and restrict published ports and Docker socket access in production.
 
 ## Repository Structure
 
 ```text
 grafana-ai-ops/
-├── ai-ops-service/       # Spring AI orchestration and MCP client
-├── ticket-service/       # Monitored Spring Boot application
-├── infra/
-│   ├── alloy/
-│   ├── grafana/
-│   ├── loki/
-│   └── prometheus/
-├── docs/
-│   └── images/
-│       ├── ask-service-up.png
-│       └── slow-query-analysis.png
+├── ai-ops-service/       # AI orchestration, authentication and user management
+├── ticket-service/       # Monitored application
+├── infra/                # Grafana, Prometheus, Loki and Alloy configuration
+├── docs/images/          # Screenshots
 ├── docker-compose.yml
-├── .env.example          # Environment variable template
-├── .env                  # Local configuration; do not commit
+├── .env.example
 └── README.md
 ```
+
+## Planned
+
+- User-based token usage tracking and configurable daily/monthly quotas.
+- Provider and model management for usage limits.
