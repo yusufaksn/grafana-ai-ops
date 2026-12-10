@@ -118,6 +118,32 @@ services:
       - grafana
     restart: unless-stopped
 
+  ai-ops-service:
+    build: ./ai-ops-service
+    container_name: gao-ai-ops-service
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-4-5}
+
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+
+      MCP_GRAFANA_URL: http://mcp-grafana:8000
+      MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:?MCP_GRAFANA_SERVER_TOKEN is required}
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mcp-grafana
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   prometheus-data:
