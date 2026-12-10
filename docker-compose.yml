@@ -138,10 +138,32 @@ services:
 
       MCP_GRAFANA_URL: http://mcp-grafana:8000
       MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:?MCP_GRAFANA_SERVER_TOKEN is required}
+
+      # PostgreSQL
+      AI_OPS_DB_HOST: ai-ops-postgres
+      AI_OPS_DB_PORT: 5432
+      AI_OPS_DB_NAME: ${AI_OPS_DB_NAME:-ai_ops}
+      AI_OPS_DB_USER: ${AI_OPS_DB_USER:-ai_ops}
+      AI_OPS_DB_PASSWORD: ${AI_OPS_DB_PASSWORD:-ai_ops}
+
+      # JWT
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-grafana-ai-ops}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+
+      # Admin Seed
+      ADMIN_SEED_ENABLED: ${ADMIN_SEED_ENABLED:-false}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+
     ports:
       - "8081:8081"
     depends_on:
-      - mcp-grafana
+      ai-ops-postgres:
+        condition: service_healthy
+      mcp-grafana:
+        condition: service_started
     restart: unless-stopped
 
   ai-ops-postgres:
