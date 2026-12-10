@@ -144,8 +144,27 @@ services:
       - mcp-grafana
     restart: unless-stopped
 
+  ai-ops-postgres:
+    image: postgres:17
+    container_name: gao-ai-ops-postgres
+    environment:
+      POSTGRES_DB: ${AI_OPS_DB_NAME:-ai_ops}
+      POSTGRES_USER: ${AI_OPS_DB_USER:-ai_ops}
+      POSTGRES_PASSWORD: ${AI_OPS_DB_PASSWORD:-ai_ops}
+    volumes:
+      - ai-ops-postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${AI_OPS_DB_USER:-ai_ops} -d ${AI_OPS_DB_NAME:-ai_ops}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   prometheus-data:
   loki-data:
   grafana-data:
+  ai-ops-postgres-data:

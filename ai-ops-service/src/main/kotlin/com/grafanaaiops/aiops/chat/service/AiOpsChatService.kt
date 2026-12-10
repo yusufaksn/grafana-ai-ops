@@ -1,4 +1,4 @@
-package com.grafanaaiops.aiops.service
+package com.grafanaaiops.aiops.chat.service
 
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.stereotype.Service
