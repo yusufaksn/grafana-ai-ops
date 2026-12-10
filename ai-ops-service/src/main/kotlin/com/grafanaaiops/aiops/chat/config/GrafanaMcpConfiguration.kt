@@ -1,4 +1,4 @@
-package com.grafanaaiops.aiops.config
+package com.grafanaaiops.aiops.chat.config
 
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport
 import org.springframework.ai.mcp.customizer.McpClientCustomizer
