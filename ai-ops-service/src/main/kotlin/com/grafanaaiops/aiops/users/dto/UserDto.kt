@@ -17,13 +17,17 @@ data class UserResponse(
     val lastName: String,
     val role: UserRole,
     val enabled: Boolean,
-    val createdAt: Instant,
-    val updatedAt: Instant
+    val createdAt: Instant?,
+    val createdBy: UUID?,
+    val updatedAt: Instant?,
+    val updatedBy: UUID?,
+    val deletedAt: Instant?,
+    val deletedBy: UUID?
 ) {
     companion object {
         fun from(entity: UserEntity) =
             UserResponse(
-                id = entity.id!!,
+                id = requireNotNull(entity.id),
                 username = entity.username,
                 email = entity.email,
                 firstName = entity.firstName,
@@ -31,7 +35,11 @@ data class UserResponse(
                 role = entity.role,
                 enabled = entity.enabled,
                 createdAt = entity.createdAt,
-                updatedAt = entity.updatedAt
+                createdBy = entity.createdBy,
+                updatedAt = entity.updatedAt,
+                updatedBy = entity.updatedBy,
+                deletedAt = entity.deletedAt,
+                deletedBy = entity.deletedBy
             )
     }
 }

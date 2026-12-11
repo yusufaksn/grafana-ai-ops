@@ -1,21 +1,14 @@
 package com.grafanaaiops.aiops.users.model
 
-import jakarta.persistence.*
-import org.hibernate.annotations.CreationTimestamp
-import org.hibernate.annotations.JdbcTypeCode
-import org.hibernate.annotations.UpdateTimestamp
-import org.hibernate.type.SqlTypes
-import java.time.Instant
-import java.util.UUID
+import com.grafanaaiops.aiops.common.model.BaseModel
 import com.grafanaaiops.aiops.users.enum.UserRole
+import jakarta.persistence.*
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 
 @Entity
 @Table(name = "users")
 class UserEntity(
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    var id: UUID? = null,
 
     @Column(nullable = false, unique = true, length = 100)
     var username: String,
@@ -38,16 +31,6 @@ class UserEntity(
     var role: UserRole = UserRole.USER,
 
     @Column(nullable = false)
-    var enabled: Boolean = true,
+    var enabled: Boolean = true
 
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    var createdAt: Instant = Instant.now(),
-
-    @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
-    var updatedAt: Instant = Instant.now(),
-
-    @Column(name = "deleted_at")
-    var deletedAt: Instant? = null
-)
+) : BaseModel()

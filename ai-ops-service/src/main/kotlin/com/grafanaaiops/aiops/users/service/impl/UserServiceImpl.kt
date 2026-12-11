@@ -1,5 +1,6 @@
 package com.grafanaaiops.aiops.users.service.impl
 
+import com.grafanaaiops.aiops.common.component.SoftDeleteComponent
 import com.grafanaaiops.aiops.users.dto.CreateUserRequest
 import com.grafanaaiops.aiops.users.dto.UpdateUserRequest
 import com.grafanaaiops.aiops.users.dto.UserResponse
@@ -12,13 +13,13 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
-import java.time.Instant
 import java.util.UUID
 
 @Service
 class UserServiceImpl(
     private val userRepository: UserRepository,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val softDeleteComponent: SoftDeleteComponent
 ) : UserService {
 
     @Transactional
@@ -46,7 +47,10 @@ class UserServiceImpl(
     }
 
     @Transactional
-    override fun updateUser(id: UUID, request: UpdateUserRequest): UserResponse {
+    override fun updateUser(
+        id: UUID,
+        request: UpdateUserRequest
+    ): UserResponse {
 
         val activeAdmins = userRepository
             .findActiveUsersByRoleForUpdate(UserRole.ADMIN)
@@ -117,8 +121,8 @@ class UserServiceImpl(
 
         validateAdminRemoval(user, activeAdmins.size)
 
-        user.deletedAt = Instant.now()
         user.enabled = false
+        softDeleteComponent.delete(user)
     }
 
     private fun validateAdminRemoval(
