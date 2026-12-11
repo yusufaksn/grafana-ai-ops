@@ -1,16 +1,22 @@
 package com.grafanaaiops.aiops.chat.service
 
+import com.grafanaaiops.aiops.chat.factory.AiChatModelFactory
+import com.grafanaaiops.aiops.chat.repository.AiModelRepository
+import com.grafanaaiops.aiops.chat.repository.AiProviderRepository
 import org.springframework.ai.chat.client.ChatClient
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 import reactor.core.publisher.Flux
+import java.util.UUID
 
 @Service
 class AiOpsChatService(
-    builder: ChatClient.Builder,
+    private val aiChatModelFactory: AiChatModelFactory,
+    private val aiModelRepository: AiModelRepository,
+    private val aiProviderRepository: AiProviderRepository,
     private val grafanaTools: GrafanaToolService
 ) {
-
-    private val chatClient = builder.build()
 
     private val systemPrompt = """
         You are an AI Ops assistant specialized in observability and troubleshooting.
@@ -43,8 +49,8 @@ class AiOpsChatService(
         Use Findings, Possible Cause and Recommended Action when appropriate.
     """.trimIndent()
 
-    fun chat(message: String): String {
-        return chatClient.prompt()
+    fun chat(modelId: UUID, message: String): String {
+        return getChatClient(modelId).prompt()
             .system(systemPrompt)
             .user(message)
             .tools(*grafanaTools.select(message))
@@ -52,12 +58,37 @@ class AiOpsChatService(
             .content() ?: "Unable to generate an analysis result."
     }
 
-    fun stream(message: String): Flux<String> {
-        return chatClient.prompt()
+    fun stream(modelId: UUID, message: String): Flux<String> {
+        return getChatClient(modelId).prompt()
             .system(systemPrompt)
             .user(message)
             .tools(*grafanaTools.select(message))
             .stream()
             .content()
+    }
+
+    private fun getChatClient(modelId: UUID): ChatClient {
+        val model = aiModelRepository.findByIdAndDeletedAtIsNull(modelId)
+            ?: throw ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Model not found"
+            )
+
+        val provider = aiProviderRepository
+            .findByIdAndDeletedAtIsNull(model.providerId)
+            ?: throw ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Provider not found"
+            )
+
+        if (!model.enabled || !provider.enabled) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Model or provider is disabled"
+            )
+        }
+
+
+        return ChatClient.builder(aiChatModelFactory.create(provider, model.name)).build()
     }
 }

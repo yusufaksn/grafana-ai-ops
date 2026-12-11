@@ -8,10 +8,10 @@ INSERT INTO ai_providers (
     base_url_ref
 )
 VALUES
-    ('Ollama', 'ollama', TRUE, NULL, 'OLLAMA_BASE_URL'),
-    ('OpenAI', 'openai', FALSE, 'OPENAI_API_KEY', NULL),
-    ('Anthropic', 'anthropic', FALSE, 'ANTHROPIC_API_KEY', NULL),
-    ('Google Gemini', 'google-genai', FALSE, 'GEMINI_API_KEY', NULL)
+    ('Ollama', 'ollama', TRUE, NULL, 'spring.ai.ollama.base-url'),
+    ('OpenAI', 'openai', FALSE, 'spring.ai.openai.api-key', NULL),
+    ('Anthropic', 'anthropic', FALSE, 'spring.ai.anthropic.api-key', NULL),
+    ('Google Gemini', 'google-genai', FALSE, 'spring.ai.google.genai.api-key', NULL)
     ON CONFLICT (code)
 WHERE deleted_at IS NULL
     DO NOTHING;
@@ -100,12 +100,12 @@ FROM (
              ('ollama', 'llama3.1:8b', 'Llama 3.1 8B', FALSE, FALSE),
              ('ollama', 'llama3.3:70b', 'Llama 3.3 70B', FALSE, FALSE)
 
-     ) AS m(
-            provider_code,
-            name,
-            display_name,
-            enabled,
-            is_default
+     ) AS m (
+             provider_code,
+             name,
+             display_name,
+             enabled,
+             is_default
     )
          JOIN ai_providers p
               ON p.code = m.provider_code
