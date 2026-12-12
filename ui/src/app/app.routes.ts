@@ -42,6 +42,12 @@ export const routes: Routes = [
             .then(m => m.AiProviders)
       },
       {
+        path: 'ai-models',
+        loadComponent: () =>
+          import('./features/admin/ai-models/ai-models')
+            .then(m => m.AiModels)
+      },
+      {
         path: 'usage-limits',
         loadComponent: () =>
           import('./features/admin/usage-limits/usage-limits')

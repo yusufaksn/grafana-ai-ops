@@ -1,0 +1,131 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Edit Model' : 'Add Model' }}
+</h2>
+
+<form #modelForm="ngForm"
+      (ngSubmit)="modelForm.valid && save()">
+
+  <mat-dialog-content>
+
+    <div class="form-fields">
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>AI Provider</mat-label>
+
+        <mat-select name="providerId"
+                    [(ngModel)]="request.providerId"
+                    required>
+
+          @for (provider of data.providers; track provider.id) {
+
+            <mat-option [value]="provider.id">
+
+              {{ provider.name }}
+              {{ provider.enabled ? '' : '(Inactive)' }}
+
+            </mat-option>
+
+          }
+
+        </mat-select>
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Model Name</mat-label>
+
+        <input matInput
+               name="name"
+               [(ngModel)]="request.name"
+               placeholder="gpt-5-mini"
+               maxlength="150"
+               required>
+
+        <mat-hint>
+          Exact model identifier used by the provider
+        </mat-hint>
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Display Name</mat-label>
+
+        <input matInput
+               name="displayName"
+               [(ngModel)]="request.displayName"
+               placeholder="GPT-5 Mini"
+               maxlength="150"
+               required>
+
+        <mat-hint>
+          Model name displayed in the application
+        </mat-hint>
+
+      </mat-form-field>
+
+      <div class="section-title">
+        Model Configuration
+      </div>
+
+      <div class="checkbox-group">
+
+        <mat-checkbox name="enabled"
+                      [(ngModel)]="request.enabled">
+          Enable model
+        </mat-checkbox>
+
+        <p class="field-description">
+          Model is enabled for use by the application.
+        </p>
+
+        <mat-checkbox name="isDefault"
+                      [(ngModel)]="request.isDefault">
+          Set as default model
+        </mat-checkbox>
+
+        <p class="field-description">
+          Mark this model as a default model.
+        </p>
+
+      </div>
+
+    </div>
+
+    @if (error()) {
+
+      <div class="error-message">
+        {{ error() }}
+      </div>
+
+    }
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button
+            type="button"
+            mat-dialog-close
+            [disabled]="loading()">
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            type="submit"
+            class="save-button"
+            [disabled]="modelForm.invalid || loading()">
+
+      @if (loading()) {
+        Saving...
+      } @else {
+        {{ isEdit ? 'Save Changes' : 'Create Model' }}
+      }
+
+    </button>
+
+  </mat-dialog-actions>
+
+</form>

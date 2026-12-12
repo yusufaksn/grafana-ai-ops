@@ -1,0 +1,60 @@
+:host {
+  display: block;
+}
+
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.section-title {
+  color: var(--app-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin: 4px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-description {
+  margin: 0 0 12px 40px;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+  border-top: 1px solid var(--app-border);
+}
+
+.save-button {
+  transition: background 150ms ease;
+
+  &:not(:disabled) {
+    background: var(--app-primary);
+    color: var(--app-on-primary);
+
+    &:hover {
+      background: var(--app-primary-hover);
+    }
+  }
+}
+
+.error-message {
+  color: var(--app-danger);
+  font-size: 13px;
+  margin-top: 16px;
+}

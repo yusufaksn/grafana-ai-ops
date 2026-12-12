@@ -8,6 +8,7 @@
     </div>
 
     <nav class="navigation">
+
       <div class="menu-title">MANAGEMENT</div>
 
       <a routerLink="/admin/users"
@@ -22,13 +23,19 @@
         AI Providers
       </a>
 
+      <a routerLink="/admin/ai-models"
+         routerLinkActive="active"
+         class="menu-item">
+        AI Models
+      </a>
+
       <a routerLink="/admin/usage-limits"
          routerLinkActive="active"
          class="menu-item">
         Usage Limits
       </a>
-    </nav>
 
+    </nav>
 
     <div class="sidebar-footer">
       Grafana AI Ops
@@ -39,15 +46,19 @@
   <div class="main">
 
     <header class="header">
+
       <span class="header-title">Admin Panel</span>
 
       <div class="header-actions">
+
         <span class="role">Administrator</span>
 
         <button mat-stroked-button (click)="logout()">
           Sign out
         </button>
+
       </div>
+
     </header>
 
     <main class="content">

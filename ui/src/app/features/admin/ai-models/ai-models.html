@@ -1,0 +1,278 @@
+<div class="models-page">
+
+  <div class="page-header">
+
+    <div>
+      <h1>AI Models</h1>
+      <p>Manage available AI models and default configurations.</p>
+    </div>
+
+    <button mat-flat-button
+            class="add-button"
+            [disabled]="!ready() || loading() || deleting() || !providers().length"
+            (click)="openModelDialog()">
+
+      <mat-icon>add</mat-icon>
+      Add Model
+
+    </button>
+
+  </div>
+
+  <div class="table-container">
+
+    <div class="table-toolbar">
+
+      <mat-form-field appearance="outline"
+                      subscriptSizing="dynamic"
+                      class="provider-filter">
+
+        <mat-label>Filter by provider</mat-label>
+
+        <mat-select [value]="selectedProviderId()"
+                    (selectionChange)="selectedProviderId.set($event.value)">
+
+          <mat-option value="">
+            All Providers
+          </mat-option>
+
+          @for (provider of providers(); track provider.id) {
+
+            <mat-option [value]="provider.id">
+              {{ provider.name }}
+            </mat-option>
+
+          }
+
+        </mat-select>
+
+      </mat-form-field>
+
+      <span class="result-count">
+        {{ filteredModels().length }} models
+      </span>
+
+    </div>
+
+    @if (loading() || deleting()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (error()) {
+
+      <div class="error-message">
+
+        {{ error() }}
+
+        <button mat-button
+                [disabled]="loading() || deleting()"
+                (click)="loadAll()">
+          Retry
+        </button>
+
+      </div>
+
+    }
+
+    @if (ready() && !providers().length) {
+      <div class="info-message">
+        Create an AI provider before adding a model.
+      </div>
+    }
+
+    <div class="table-scroll">
+
+      <table mat-table [dataSource]="filteredModels()">
+
+        <ng-container matColumnDef="provider">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Provider
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+            <span class="provider-badge">
+              {{ getProviderName(model.providerId) }}
+            </span>
+          </td>
+
+        </ng-container>
+
+        <ng-container matColumnDef="name">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Model Name
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+            <span class="model-name">
+              {{ model.name }}
+            </span>
+          </td>
+
+        </ng-container>
+
+        <ng-container matColumnDef="displayName">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Display Name
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+            {{ model.displayName }}
+          </td>
+
+        </ng-container>
+
+        <ng-container matColumnDef="default">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Default
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+
+            @if (model.isDefault) {
+
+              <span class="default-badge">
+                <mat-icon>star</mat-icon>
+                Default
+              </span>
+
+            } @else {
+
+              <span class="muted">—</span>
+
+            }
+
+          </td>
+
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Status
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+
+            <span class="status"
+                  [class.active]="model.enabled">
+
+              <span class="status-dot"></span>
+
+              {{ model.enabled ? 'Active' : 'Inactive' }}
+
+            </span>
+
+          </td>
+
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+
+          <th mat-header-cell *matHeaderCellDef>
+            Actions
+          </th>
+
+          <td mat-cell *matCellDef="let model">
+
+            <button mat-icon-button
+                    aria-label="Edit model"
+                    [disabled]="!ready() || loading() || deleting()"
+                    (click)="openModelDialog(model)">
+              <mat-icon>edit</mat-icon>
+            </button>
+
+            <button mat-icon-button
+                    class="delete-button"
+                    aria-label="Delete model"
+                    [disabled]="!ready() || loading() || deleting()"
+                    (click)="openDeleteDialog(model, deleteDialog)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+
+          </td>
+
+        </ng-container>
+
+        <tr mat-header-row
+            *matHeaderRowDef="displayedColumns"></tr>
+
+        <tr mat-row
+            *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr *matNoDataRow>
+
+          <td class="empty-state"
+              [attr.colspan]="displayedColumns.length">
+
+            {{ loading()
+            ? 'Loading AI models...'
+            : error()
+              ? 'Unable to load AI models.'
+              : 'No AI models found.' }}
+
+          </td>
+
+        </tr>
+
+      </table>
+
+    </div>
+
+    <div class="table-footer">
+      Showing {{ filteredModels().length }} of {{ models().length }} models
+    </div>
+
+  </div>
+
+</div>
+
+<ng-template #deleteDialog let-model>
+
+  <h2 mat-dialog-title>Delete Model</h2>
+
+  <mat-dialog-content>
+
+    <p>
+      Are you sure you want to delete
+      <strong>{{ model.displayName }}</strong>?
+    </p>
+
+    <div class="delete-details">
+
+      <p>
+        <strong>Provider:</strong>
+        {{ getProviderName(model.providerId) }}
+      </p>
+
+      <p>
+        <strong>Model:</strong>
+        {{ model.name }}
+      </p>
+
+    </div>
+
+    <p class="delete-warning">
+      This model may have associated usage limits and token usage records.
+    </p>
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button mat-dialog-close>
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            class="confirm-delete-button"
+            [mat-dialog-close]="true">
+      Delete Model
+    </button>
+
+  </mat-dialog-actions>
+
+</ng-template>
