@@ -1,1 +1,46 @@
-<h1>Admin Panel</h1>
+<div class="admin-layout">
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <span class="brand-name">Grafana AI Ops</span>
+      <span class="brand-description">Administration</span>
+    </div>
+
+    <nav class="navigation">
+      <div class="menu-title">MANAGEMENT</div>
+
+      <a routerLink="/admin/users"
+         routerLinkActive="active"
+         class="menu-item">
+        Users
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      Grafana AI Ops
+    </div>
+
+  </aside>
+
+  <div class="main">
+
+    <header class="header">
+      <span class="header-title">Admin Panel</span>
+
+      <div class="header-actions">
+        <span class="role">Administrator</span>
+
+        <button mat-stroked-button (click)="logout()">
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+
+  </div>
+
+</div>

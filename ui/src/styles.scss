@@ -1,3 +1,72 @@
+@use '@angular/material' as mat;
+
+:root {
+  --app-primary: #8b5cf6;
+  --app-primary-hover: #a78bfa;
+  --app-primary-soft: rgba(139, 92, 246, 0.14);
+  --app-on-primary: #ffffff;
+
+  --app-background: #0f1117;
+  --app-surface: #171a23;
+  --app-surface-low: #141822;
+  --app-surface-elevated: #1f2430;
+  --app-surface-hover: #262d3a;
+
+  --app-border: #31384a;
+  --app-outline: #4b5568;
+
+  --app-text: #f1f5f9;
+  --app-text-muted: #94a3b8;
+  --app-text-secondary: #cbd5e1;
+
+  --app-success: #4ade80;
+  --app-warning: #fbbf24;
+  --app-danger: #f87171;
+}
+
+html {
+  color-scheme: dark;
+
+  @include mat.theme((
+    color: (
+      theme-type: dark,
+      primary: mat.$violet-palette,
+      tertiary: mat.$violet-palette
+    ),
+    typography: Roboto,
+    density: 0
+  ));
+
+  @include mat.theme-overrides((
+    primary: var(--app-primary),
+    on-primary: var(--app-on-primary),
+
+    background: var(--app-background),
+    surface: var(--app-surface),
+    surface-dim: var(--app-background),
+    surface-bright: var(--app-surface-hover),
+
+    surface-container-lowest: var(--app-background),
+    surface-container-low: var(--app-surface-low),
+    surface-container: var(--app-surface),
+    surface-container-high: var(--app-surface-elevated),
+    surface-container-highest: var(--app-surface-hover),
+
+    on-surface: var(--app-text),
+    on-surface-variant: var(--app-text-muted),
+
+    outline: var(--app-outline),
+    outline-variant: var(--app-border),
+
+    error: var(--app-danger)
+  ));
+
+  @include mat.dialog-overrides((
+    container-color: var(--app-surface-elevated),
+    container-shape: 12px
+  ));
+}
+
 html,
 body {
   margin: 0;
@@ -6,4 +75,6 @@ body {
 
 body {
   font-family: Roboto, Arial, sans-serif;
+  background: var(--app-background);
+  color: var(--app-text);
 }

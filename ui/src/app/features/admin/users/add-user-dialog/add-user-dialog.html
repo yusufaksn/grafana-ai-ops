@@ -1,0 +1,112 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Edit User' : 'Add User' }}
+</h2>
+
+<form #userForm="ngForm" (ngSubmit)="userForm.valid && save()">
+
+  <mat-dialog-content>
+
+    <div class="form-grid">
+
+      <mat-form-field appearance="outline">
+        <mat-label>First Name</mat-label>
+        <input matInput
+               name="firstName"
+               [(ngModel)]="request.firstName"
+               required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Last Name</mat-label>
+        <input matInput
+               name="lastName"
+               [(ngModel)]="request.lastName"
+               required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Username</mat-label>
+        <input matInput
+               name="username"
+               [(ngModel)]="request.username"
+               required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Email</mat-label>
+        <input matInput
+               name="email"
+               type="email"
+               [(ngModel)]="request.email"
+               required
+               email>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>
+          {{ isEdit ? 'New Password' : 'Password' }}
+        </mat-label>
+
+        <input matInput
+               name="password"
+               type="password"
+               autocomplete="new-password"
+               [(ngModel)]="request.password"
+               [required]="!isEdit">
+
+        @if (isEdit) {
+          <mat-hint>Leave blank to keep current password</mat-hint>
+        }
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Role</mat-label>
+
+        <mat-select name="role"
+                    [(ngModel)]="request.role"
+                    required>
+          <mat-option value="USER">User</mat-option>
+          <mat-option value="ADMIN">Administrator</mat-option>
+        </mat-select>
+
+      </mat-form-field>
+
+      <mat-checkbox name="enabled"
+                    [(ngModel)]="request.enabled">
+        Active user
+      </mat-checkbox>
+
+    </div>
+
+    @if (error()) {
+      <div class="error-message">{{ error() }}</div>
+    }
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button
+            type="button"
+            mat-dialog-close
+            [disabled]="loading()">
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            type="submit"
+            class="save-button"
+            [disabled]="userForm.invalid || loading()">
+
+      @if (loading()) {
+        Saving...
+      } @else {
+        {{ isEdit ? 'Save Changes' : 'Create User' }}
+      }
+
+    </button>
+
+  </mat-dialog-actions>
+
+</form>
