@@ -61,7 +61,20 @@ export const routes: Routes = [
     data: { role: 'USER' },
     loadComponent: () =>
       import('./features/user/layout/layout')
-        .then(m => m.Layout)
+        .then(m => m.Layout),
+    children: [
+      {
+        path: '',
+        redirectTo: 'assistant',
+        pathMatch: 'full'
+      },
+      {
+        path: 'assistant',
+        loadComponent: () =>
+          import('./features/user/assistant/assistant')
+            .then(m => m.Assistant)
+      }
+    ]
   },
   {
     path: '**',

@@ -1,1 +1,27 @@
-<h1>User Panel</h1>
+<div class="user-layout">
+
+  <header class="header">
+
+    <div class="brand">
+      <mat-icon>monitor_heart</mat-icon>
+      <span>Grafana AI Ops</span>
+    </div>
+
+    <div class="header-actions">
+
+      <span class="workspace-label">AI Workspace</span>
+
+      <button mat-stroked-button (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        Sign out
+      </button>
+
+    </div>
+
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+
+</div>

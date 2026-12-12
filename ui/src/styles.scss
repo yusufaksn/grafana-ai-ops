@@ -78,3 +78,79 @@ body {
   background: var(--app-background);
   color: var(--app-text);
 }
+
+.assistant-markdown {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+
+  h1, h2, h3, h4 {
+    font-weight: 600;
+    margin: 20px 0 12px;
+    color: var(--app-text);
+  }
+
+  p {
+    margin: 0 0 14px;
+  }
+
+  pre {
+    padding: 18px;
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+    border-radius: 10px;
+    overflow-x: auto;
+
+    code {
+      padding: 0;
+      background: transparent;
+    }
+  }
+
+  code {
+    font-family: monospace;
+    font-size: 13px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: var(--app-surface-hover);
+    color: var(--app-primary-hover);
+  }
+
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 16px 0;
+  }
+
+  th, td {
+    padding: 10px 14px;
+    border: 1px solid var(--app-border);
+    text-align: left;
+  }
+
+  th {
+    background: var(--app-surface-elevated);
+  }
+
+  blockquote {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 3px solid var(--app-primary);
+    color: var(--app-text-muted);
+  }
+
+  a {
+    color: var(--app-primary-hover);
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid var(--app-border);
+    margin: 24px 0;
+  }
+}

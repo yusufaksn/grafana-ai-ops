@@ -1,0 +1,425 @@
+<div class="assistant-layout">
+
+  <aside class="sidebar">
+
+    <button mat-flat-button
+            class="new-chat-button"
+            [disabled]="busy()"
+            (click)="newChat()">
+      <mat-icon>add</mat-icon>
+      New Chat
+    </button>
+
+    <div class="sidebar-label">
+      CONVERSATIONS
+    </div>
+
+    <div class="conversation-list">
+
+      @if (loadingConversations()) {
+        <p class="sidebar-info">Loading conversations...</p>
+      }
+
+      @if (conversationError()) {
+
+        <p class="error-message">
+          {{ conversationError() }}
+        </p>
+
+        <button mat-button (click)="loadConversations()">
+          Retry
+        </button>
+
+      }
+
+      @for (conversation of conversations(); track conversation.id) {
+
+        <div class="conversation-item"
+             [class.active]="activeId() === conversation.id">
+
+          <button class="conversation-link"
+                  [disabled]="busy()"
+                  (click)="selectConversation(conversation)">
+
+            <mat-icon>chat_bubble_outline</mat-icon>
+
+            <span [title]="conversation.title">
+              {{ conversation.title }}
+            </span>
+
+          </button>
+
+          <button mat-icon-button
+                  aria-label="Conversation options"
+                  [disabled]="busy()"
+                  [matMenuTriggerFor]="conversationMenu">
+            <mat-icon>more_horiz</mat-icon>
+          </button>
+
+          <mat-menu #conversationMenu="matMenu">
+
+            <button mat-menu-item
+                    (click)="openRenameDialog(conversation, renameDialog)">
+              <mat-icon>edit</mat-icon>
+              Rename
+            </button>
+
+            <button mat-menu-item
+                    (click)="openDeleteDialog(conversation, deleteDialog)">
+              <mat-icon>delete_outline</mat-icon>
+              Delete
+            </button>
+
+          </mat-menu>
+
+        </div>
+
+      } @empty {
+
+        @if (!loadingConversations() && !conversationError()) {
+          <p class="sidebar-info">No conversations yet.</p>
+        }
+
+      }
+
+    </div>
+
+    <div class="sidebar-footer">
+      <mat-icon>monitor_heart</mat-icon>
+      AI-powered observability
+    </div>
+
+  </aside>
+
+  <section class="chat-panel">
+
+    <header class="chat-header">
+
+      <div class="chat-title">
+
+        <h2>
+          {{ activeConversation()?.title || 'AI Assistant' }}
+        </h2>
+
+        <span>Infrastructure Intelligence</span>
+
+      </div>
+
+      <div class="model-config">
+
+        <mat-form-field appearance="outline"
+                        subscriptSizing="dynamic"
+                        class="provider-select">
+
+          <mat-label>AI Provider</mat-label>
+
+          <mat-select
+            [value]="selectedProviderId()"
+            [disabled]="busy() || loadingModels()"
+            (selectionChange)="onProviderChange($event.value)">
+
+            @for (provider of providers(); track provider.id) {
+
+              <mat-option [value]="provider.id">
+                {{ provider.name }}
+              </mat-option>
+
+            } @empty {
+
+              <mat-option disabled>
+                No providers available
+              </mat-option>
+
+            }
+
+          </mat-select>
+
+        </mat-form-field>
+
+        <mat-form-field appearance="outline"
+                        subscriptSizing="dynamic"
+                        class="model-select">
+
+          <mat-label>AI Model</mat-label>
+
+          <mat-select
+            [value]="selectedModelId()"
+            [disabled]="busy()
+                        || loadingModels()
+                        || !selectedProviderId()"
+            (selectionChange)="selectedModelId.set($event.value)">
+
+            @for (model of filteredModels(); track model.id) {
+
+              <mat-option [value]="model.id">
+                {{ model.displayName || model.name }}
+                {{ model.isDefault ? '(Default)' : '' }}
+              </mat-option>
+
+            } @empty {
+
+              <mat-option disabled>
+                No models available
+              </mat-option>
+
+            }
+
+          </mat-select>
+
+        </mat-form-field>
+
+      </div>
+
+    </header>
+
+    <div class="message-list" #messageList>
+
+      <div class="message-content">
+
+        @if (historyUnavailable()) {
+
+          <div class="history-notice">
+            Previous messages are currently unavailable.
+            You can continue this conversation.
+          </div>
+
+        }
+
+        @if (!activeId() && !sending()) {
+
+          <div class="welcome">
+
+            <div class="welcome-icon">
+              <mat-icon>monitor_heart</mat-icon>
+            </div>
+
+            <h1>How can I help you?</h1>
+
+            <p>
+              Analyze your infrastructure, metrics,
+              logs and application performance.
+            </p>
+
+            <div class="suggestion-grid">
+
+              @for (suggestion of suggestions; track suggestion) {
+
+                <button class="suggestion"
+                        (click)="selectSuggestion(suggestion)">
+
+                  <mat-icon>analytics</mat-icon>
+
+                  <span>{{ suggestion }}</span>
+
+                  <mat-icon class="suggestion-arrow">
+                    north_east
+                  </mat-icon>
+
+                </button>
+
+              }
+
+            </div>
+
+          </div>
+
+        }
+
+        @for (message of messages(); track $index) {
+
+          <div class="message"
+               [class.user-message]="message.role === 'USER'">
+
+            @if (message.role === 'ASSISTANT') {
+
+              <div class="assistant-avatar">
+                <mat-icon>monitor_heart</mat-icon>
+              </div>
+
+              <div class="assistant-response">
+
+                <div class="message-author">
+                  AI Assistant
+                </div>
+
+                @if (message.html !== undefined) {
+
+                  <div class="assistant-markdown"
+                       [innerHTML]="message.html">
+                  </div>
+
+                } @else {
+
+                  <div class="plain-message">
+                    {{ message.content }}
+                  </div>
+
+                }
+
+              </div>
+
+            } @else {
+
+              <div class="user-bubble">
+                {{ message.content }}
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+        @if (sending()) {
+
+          <div class="analysis-loading">
+
+            <mat-spinner diameter="22" />
+
+            <span>Analyzing your infrastructure...</span>
+
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+    <div class="composer-container">
+
+      @if (modelError()) {
+
+        <div class="error-message">
+
+          {{ modelError() }}
+
+          <button mat-button
+                  [disabled]="loadingModels() || busy()"
+                  (click)="loadModels()">
+            Retry
+          </button>
+
+        </div>
+
+      }
+
+      @if (error()) {
+        <div class="error-message">
+          {{ error() }}
+        </div>
+      }
+
+      <form class="composer" (ngSubmit)="sendMessage()">
+
+        <textarea name="message"
+                  [(ngModel)]="draft"
+                  [disabled]="busy()"
+                  (keydown.enter)="onEnter($event)"
+                  placeholder="Ask about your infrastructure..."
+                  rows="3"></textarea>
+
+        <div class="composer-actions">
+
+          <span class="composer-label">
+            <mat-icon>bolt</mat-icon>
+            AI-powered analysis
+          </span>
+
+          <button mat-icon-button
+                  type="submit"
+                  class="send-button"
+                  aria-label="Send message"
+                  [disabled]="busy()
+                              || loadingModels()
+                              || !draft.trim()
+                              || !selectedProviderId()
+                              || !selectedModelId()">
+
+            <mat-icon>arrow_upward</mat-icon>
+
+          </button>
+
+        </div>
+
+      </form>
+
+      <div class="composer-footer">
+
+        @if (!selectedProviderId()) {
+          Select an AI provider to get started.
+        } @else if (!selectedModelId()) {
+          Select an AI model to continue.
+        } @else {
+          AI-generated analysis may require verification.
+        }
+
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+<ng-template #renameDialog>
+
+  <h2 mat-dialog-title>Rename Conversation</h2>
+
+  <mat-dialog-content>
+
+    <mat-form-field appearance="outline"
+                    class="rename-field">
+
+      <mat-label>Conversation Title</mat-label>
+
+      <input matInput [(ngModel)]="renameTitle">
+
+    </mat-form-field>
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button mat-dialog-close>
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            [disabled]="!renameTitle.trim()"
+            [mat-dialog-close]="renameTitle">
+      Save Changes
+    </button>
+
+  </mat-dialog-actions>
+
+</ng-template>
+
+<ng-template #deleteDialog let-conversation>
+
+  <h2 mat-dialog-title>Delete Conversation</h2>
+
+  <mat-dialog-content>
+
+    <p>
+      Are you sure you want to delete
+      <strong>{{ conversation.title }}</strong>?
+    </p>
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button mat-dialog-close>
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            class="confirm-delete-button"
+            [mat-dialog-close]="true">
+      Delete
+    </button>
+
+  </mat-dialog-actions>
+
+</ng-template>

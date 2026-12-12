@@ -20,6 +20,7 @@ class AiModelController(
 ) {
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     fun findAll(): ResponseEntity<ApiResponse<List<AiModelResponse>>> {
         return ResponseEntity.ok(
             ApiResponse(
@@ -30,6 +31,7 @@ class AiModelController(
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     fun findById(
         @PathVariable id: UUID
     ): ResponseEntity<ApiResponse<AiModelResponse>> {

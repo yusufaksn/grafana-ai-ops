@@ -1,0 +1,54 @@
+.user-layout {
+  min-height: 100dvh;
+  background: var(--app-background);
+  color: var(--app-text);
+}
+
+.header {
+  height: 64px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--app-primary-hover);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.workspace-label {
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+.content {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .workspace-label {
+    display: none;
+  }
+
+  .header {
+    padding: 0 12px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+}

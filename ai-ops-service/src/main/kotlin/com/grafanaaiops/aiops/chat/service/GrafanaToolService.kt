@@ -36,6 +36,26 @@ class GrafanaToolService(provider: SyncMcpToolCallbackProvider) {
         val q = question.lowercase()
         val selected = linkedSetOf("list_datasources")
 
+        val infrastructureCheck = listOf(
+            "infrastructure",
+            "system health",
+            "health check",
+            "overall health",
+            "system status",
+            "altyapı",
+            "sistem sağlığı",
+            "sistem durumu",
+            "genel durum",
+            "sağlık kontrolü"
+        ).any { it in q }
+
+        if (infrastructureCheck) {
+            selected.addAll(prometheus)
+            selected.addAll(loki)
+
+            return selected.mapNotNull { tools[it] }.toTypedArray()
+        }
+
         val availabilityCheck = listOf(
             "current status",
             "service status",
