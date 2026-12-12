@@ -36,6 +36,32 @@ class GrafanaToolService(provider: SyncMcpToolCallbackProvider) {
         val q = question.lowercase()
         val selected = linkedSetOf("list_datasources")
 
+        val availabilityCheck = listOf(
+            "current status",
+            "service status",
+            "health status",
+            "is running",
+            "is available",
+            "çalışıyor mu",
+            "ayakta mı",
+            "servis durumu",
+            "durumu nedir"
+        ).any { it in q }
+
+        val detailedAnalysis = listOf(
+            "log", "error", "hata", "exception",
+            "performance", "performans", "latency",
+            "trace", "cpu", "memory", "yavaş",
+            "sql", "query", "sorgu"
+        ).any { it in q }
+
+        if (availabilityCheck && !detailedAnalysis) {
+            selected.add("query_prometheus")
+            selected.add("list_prometheus_label_values")
+
+            return selected.mapNotNull { tools[it] }.toTypedArray()
+        }
+
         val serviceAnalysis = listOf(
             "/api/", "endpoint", "port",
             "service", "servis", "yavaş",
