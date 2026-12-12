@@ -24,7 +24,7 @@ spring:
 
   ai:
     model:
-      chat: ${AI_PROVIDER:ollama}
+      chat: none
       embedding:
         text: none
         multimodal: none
@@ -37,24 +37,17 @@ spring:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: ${OLLAMA_MODEL:qwen3.5:9b}
         num-ctx: 32768
 
     openai:
       api-key: ${OPENAI_API_KEY:}
-      chat:
-        model: ${OPENAI_MODEL:gpt-5-mini}
 
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
-      chat:
-        model: ${ANTHROPIC_MODEL:claude-haiku-4-5}
 
     google:
       genai:
         api-key: ${GEMINI_API_KEY:}
-        chat:
-          model: ${GEMINI_MODEL:gemini-2.5-flash}
 
     mcp:
       client:

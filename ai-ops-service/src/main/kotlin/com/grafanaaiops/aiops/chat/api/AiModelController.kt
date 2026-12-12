@@ -1,10 +1,10 @@
 package com.grafanaaiops.aiops.chat.api
 
+import com.grafanaaiops.aiops.chat.dto.AiModelResponse
+import com.grafanaaiops.aiops.chat.dto.CreateAiModelRequest
+import com.grafanaaiops.aiops.chat.dto.UpdateAiModelRequest
+import com.grafanaaiops.aiops.chat.service.AiModelService
 import com.grafanaaiops.aiops.common.dto.ApiResponse
-import com.grafanaaiops.aiops.chat.dto.AiUsageLimitResponse
-import com.grafanaaiops.aiops.chat.dto.CreateAiUsageLimitRequest
-import com.grafanaaiops.aiops.chat.dto.UpdateAiUsageLimitRequest
-import com.grafanaaiops.aiops.chat.service.AiUsageLimitService
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -13,18 +13,17 @@ import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
 @RestController
-@RequestMapping("/api/admin/ai/usage-limits")
+@RequestMapping("/api/admin/ai/models")
 @PreAuthorize("hasRole('ADMIN')")
-class AiUsageLimitController(
-    private val aiUsageLimitService: AiUsageLimitService
+class AiModelController(
+    private val aiModelService: AiModelService
 ) {
 
     @GetMapping
-    fun findAll(): ResponseEntity<ApiResponse<List<AiUsageLimitResponse>>> {
+    fun findAll(): ResponseEntity<ApiResponse<List<AiModelResponse>>> {
         return ResponseEntity.ok(
             ApiResponse(
-                data = aiUsageLimitService.findAll(),
-                message = "AI usage limits retrieved successfully",
+                data = aiModelService.findAll(),
                 status = HttpStatus.OK.value()
             )
         )
@@ -33,37 +32,10 @@ class AiUsageLimitController(
     @GetMapping("/{id}")
     fun findById(
         @PathVariable id: UUID
-    ): ResponseEntity<ApiResponse<AiUsageLimitResponse>> {
+    ): ResponseEntity<ApiResponse<AiModelResponse>> {
         return ResponseEntity.ok(
             ApiResponse(
-                data = aiUsageLimitService.findById(id),
-                message = "AI usage limit retrieved successfully",
-                status = HttpStatus.OK.value()
-            )
-        )
-    }
-
-    @GetMapping("/user/{userId}")
-    fun findAllByUserId(
-        @PathVariable userId: UUID
-    ): ResponseEntity<ApiResponse<List<AiUsageLimitResponse>>> {
-        return ResponseEntity.ok(
-            ApiResponse(
-                data = aiUsageLimitService.findAllByUserId(userId),
-                message = "User AI usage limits retrieved successfully",
-                status = HttpStatus.OK.value()
-            )
-        )
-    }
-
-    @GetMapping("/model/{modelId}")
-    fun findAllByModelId(
-        @PathVariable modelId: UUID
-    ): ResponseEntity<ApiResponse<List<AiUsageLimitResponse>>> {
-        return ResponseEntity.ok(
-            ApiResponse(
-                data = aiUsageLimitService.findAllByModelId(modelId),
-                message = "Model AI usage limits retrieved successfully",
+                data = aiModelService.findById(id),
                 status = HttpStatus.OK.value()
             )
         )
@@ -71,12 +43,12 @@ class AiUsageLimitController(
 
     @PostMapping
     fun create(
-        @Valid @RequestBody request: CreateAiUsageLimitRequest
-    ): ResponseEntity<ApiResponse<AiUsageLimitResponse>> {
+        @Valid @RequestBody request: CreateAiModelRequest
+    ): ResponseEntity<ApiResponse<AiModelResponse>> {
         return ResponseEntity.status(HttpStatus.CREATED).body(
             ApiResponse(
-                data = aiUsageLimitService.save(request),
-                message = "AI usage limit created successfully",
+                data = aiModelService.create(request),
+                message = "AI model created successfully",
                 status = HttpStatus.CREATED.value()
             )
         )
@@ -85,12 +57,12 @@ class AiUsageLimitController(
     @PutMapping("/{id}")
     fun update(
         @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateAiUsageLimitRequest
-    ): ResponseEntity<ApiResponse<AiUsageLimitResponse>> {
+        @Valid @RequestBody request: UpdateAiModelRequest
+    ): ResponseEntity<ApiResponse<AiModelResponse>> {
         return ResponseEntity.ok(
             ApiResponse(
-                data = aiUsageLimitService.update(id, request),
-                message = "AI usage limit updated successfully",
+                data = aiModelService.update(id, request),
+                message = "AI model updated successfully",
                 status = HttpStatus.OK.value()
             )
         )
@@ -99,13 +71,13 @@ class AiUsageLimitController(
     @DeleteMapping("/{id}")
     fun delete(
         @PathVariable id: UUID
-    ): ResponseEntity<ApiResponse<Unit>> {
-        aiUsageLimitService.deleteById(id)
+    ): ResponseEntity<ApiResponse<Nothing>> {
+        aiModelService.delete(id)
 
         return ResponseEntity.ok(
             ApiResponse(
-                data = Unit,
-                message = "AI usage limit deleted successfully",
+                data = null,
+                message = "AI model deleted successfully",
                 status = HttpStatus.OK.value()
             )
         )
