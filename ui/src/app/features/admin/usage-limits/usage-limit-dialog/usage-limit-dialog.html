@@ -1,0 +1,164 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Edit Usage Limit' : 'Add Usage Limit' }}
+</h2>
+
+<form #limitForm="ngForm"
+      (ngSubmit)="limitForm.valid && save()">
+
+  <mat-dialog-content>
+
+    <div class="form-fields">
+
+      @if (isEdit) {
+
+        <mat-form-field appearance="outline">
+          <mat-label>User</mat-label>
+          <input matInput
+                 [value]="getUserName()"
+                 readonly>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>AI Model</mat-label>
+          <input matInput
+                 [value]="getModelName()"
+                 readonly>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Period Type</mat-label>
+          <input matInput
+                 [value]="request.periodType"
+                 readonly>
+        </mat-form-field>
+
+      } @else {
+
+        <mat-form-field appearance="outline">
+
+          <mat-label>User</mat-label>
+
+          <mat-select name="userId"
+                      [(ngModel)]="request.userId"
+                      required>
+
+            @for (user of data.users; track user.id) {
+
+              <mat-option [value]="user.id">
+                {{ user.username }}
+                — {{ user.firstName }} {{ user.lastName }}
+                {{ user.enabled ? '' : '(Inactive)' }}
+              </mat-option>
+
+            }
+
+          </mat-select>
+
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+
+          <mat-label>AI Model</mat-label>
+
+          <mat-select name="modelId"
+                      [(ngModel)]="request.modelId"
+                      required>
+
+            @for (group of modelGroups; track group.id) {
+
+              <mat-optgroup [label]="group.name">
+
+                @for (model of group.models; track model.id) {
+
+                  <mat-option [value]="model.id">
+                    {{ model.displayName || model.name }}
+                    {{ model.enabled ? '' : '(Inactive)' }}
+                  </mat-option>
+
+                }
+
+              </mat-optgroup>
+
+            }
+
+          </mat-select>
+
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+
+          <mat-label>Period Type</mat-label>
+
+          <mat-select name="periodType"
+                      [(ngModel)]="request.periodType"
+                      required>
+
+            <mat-option value="DAILY">
+              Daily
+            </mat-option>
+
+            <mat-option value="MONTHLY">
+              Monthly
+            </mat-option>
+
+          </mat-select>
+
+        </mat-form-field>
+
+      }
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Token Limit</mat-label>
+
+        <input matInput
+               type="number"
+               name="tokenLimit"
+               [(ngModel)]="request.tokenLimit"
+               min="0"
+               step="1"
+               required>
+
+        <mat-hint>
+          Maximum tokens allowed per selected period
+        </mat-hint>
+
+      </mat-form-field>
+
+    </div>
+
+    @if (error()) {
+      <div class="error-message">
+        {{ error() }}
+      </div>
+    }
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button
+            type="button"
+            mat-dialog-close
+            [disabled]="loading()">
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            type="submit"
+            class="save-button"
+            [disabled]="limitForm.invalid
+                        || loading()
+                        || !validTokenLimit()">
+
+      @if (loading()) {
+        Saving...
+      } @else {
+        {{ isEdit ? 'Save Changes' : 'Create Limit' }}
+      }
+
+    </button>
+
+  </mat-dialog-actions>
+
+</form>

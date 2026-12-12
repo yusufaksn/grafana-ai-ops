@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+input[readonly] {
+  color: var(--app-text-muted);
+  cursor: default;
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+  border-top: 1px solid var(--app-border);
+}
+
+.save-button {
+  transition: background 150ms ease;
+
+  &:not(:disabled) {
+    background: var(--app-primary);
+    color: var(--app-on-primary);
+
+    &:hover {
+      background: var(--app-primary-hover);
+    }
+  }
+}
+
+.error-message {
+  color: var(--app-danger);
+  font-size: 13px;
+  margin-top: 16px;
+}

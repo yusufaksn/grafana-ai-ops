@@ -1,0 +1,179 @@
+<div class="usage-limits-page">
+
+  <div class="page-header">
+
+    <div>
+      <h1>Usage Limits</h1>
+      <p>Manage user token quotas and model limits.</p>
+    </div>
+
+    <button mat-flat-button
+            class="add-button"
+            [disabled]="!ready() || loading() || deleting()"
+            (click)="openLimitDialog()">
+      <mat-icon>add</mat-icon>
+      Add Limit
+    </button>
+
+  </div>
+
+  <div class="table-container">
+
+    @if (loading() || deleting()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (error()) {
+      <div class="error-message">
+        {{ error() }}
+
+        <button mat-button
+                [disabled]="loading() || deleting()"
+                (click)="loadAll()">
+          Retry
+        </button>
+      </div>
+    }
+
+    <div class="table-scroll">
+
+      <table mat-table [dataSource]="limits()">
+
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>User</th>
+          <td mat-cell *matCellDef="let limit">
+            {{ getUserName(limit.userId) }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="model">
+          <th mat-header-cell *matHeaderCellDef>AI Model</th>
+          <td mat-cell *matCellDef="let limit">
+            {{ getModelName(limit.modelId) }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="period">
+          <th mat-header-cell *matHeaderCellDef>Period</th>
+          <td mat-cell *matCellDef="let limit">
+
+            <span class="period-badge"
+                  [class.monthly]="limit.periodType === 'MONTHLY'">
+              {{ limit.periodType }}
+            </span>
+
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="tokenLimit">
+          <th mat-header-cell *matHeaderCellDef>Token Limit</th>
+          <td mat-cell *matCellDef="let limit">
+
+            <span class="token-limit">
+              {{ limit.tokenLimit | number:'1.0-0' }}
+            </span>
+
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+
+          <td mat-cell *matCellDef="let limit">
+
+            <button mat-icon-button
+                    aria-label="Edit usage limit"
+                    [disabled]="!ready() || loading() || deleting()"
+                    (click)="openLimitDialog(limit)">
+              <mat-icon>edit</mat-icon>
+            </button>
+
+            <button mat-icon-button
+                    class="delete-button"
+                    aria-label="Delete usage limit"
+                    [disabled]="!ready() || loading() || deleting()"
+                    (click)="openDeleteDialog(limit, deleteDialog)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+
+          </td>
+        </ng-container>
+
+        <tr mat-header-row
+            *matHeaderRowDef="displayedColumns"></tr>
+
+        <tr mat-row
+            *matRowDef="let row; columns: displayedColumns"></tr>
+
+        <tr *matNoDataRow>
+          <td class="empty-state"
+              [attr.colspan]="displayedColumns.length">
+
+            {{ loading()
+            ? 'Loading usage limits...'
+            : error()
+              ? 'Unable to load usage limits.'
+              : 'No usage limits found.' }}
+
+          </td>
+        </tr>
+
+      </table>
+
+    </div>
+
+    <div class="table-footer">
+      {{ limits().length }} usage limits
+    </div>
+
+  </div>
+
+</div>
+
+<ng-template #deleteDialog let-limit>
+
+  <h2 mat-dialog-title>Delete Usage Limit</h2>
+
+  <mat-dialog-content>
+
+    <p>Are you sure you want to delete this usage limit?</p>
+
+    <div class="delete-details">
+      <p>
+        <strong>User:</strong>
+        {{ getUserName(limit.userId) }}
+      </p>
+
+      <p>
+        <strong>Model:</strong>
+        {{ getModelName(limit.modelId) }}
+      </p>
+
+      <p>
+        <strong>Period:</strong>
+        {{ limit.periodType }}
+      </p>
+
+      <p>
+        <strong>Token Limit:</strong>
+        {{ limit.tokenLimit | number:'1.0-0' }}
+      </p>
+    </div>
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button mat-dialog-close>
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            class="confirm-delete-button"
+            [mat-dialog-close]="true">
+      Delete Limit
+    </button>
+
+  </mat-dialog-actions>
+
+</ng-template>

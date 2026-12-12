@@ -31,6 +31,12 @@ export const routes: Routes = [
         path: 'users',
         loadComponent: () =>
           import('./features/admin/users/users').then(m => m.Users)
+      },
+      {
+        path: 'usage-limits',
+        loadComponent: () =>
+          import('./features/admin/usage-limits/usage-limits')
+            .then(m => m.UsageLimits)
       }
     ]
   },
