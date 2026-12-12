@@ -1,0 +1,57 @@
+<div class="login-page">
+  <div class="login-card">
+
+    <div class="brand">
+      <div class="brand-label">AI OPS</div>
+      <h1>Grafana AI Ops</h1>
+      <p>AI-powered infrastructure monitoring</p>
+    </div>
+
+    <form class="login-form"
+          #loginForm="ngForm"
+          (ngSubmit)="login()">
+
+      <h2>Sign in</h2>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Username</mat-label>
+        <input matInput
+               name="username"
+               [(ngModel)]="request.username"
+               autocomplete="username"
+               required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input matInput
+               name="password"
+               [(ngModel)]="request.password"
+               type="password"
+               autocomplete="current-password"
+               required>
+      </mat-form-field>
+
+      @if (error()) {
+        <div class="error-message">{{ error() }}</div>
+      }
+
+      @if (success()) {
+        <div class="success-message">{{ success() }}</div>
+      }
+
+      <button mat-flat-button
+              type="submit"
+              class="login-button"
+              [disabled]="loading() || loginForm.invalid">
+        {{ loading() ? 'Signing in...' : 'Sign in' }}
+      </button>
+
+    </form>
+
+    <div class="footer">
+      Grafana AI Ops Platform
+    </div>
+
+  </div>
+</div>

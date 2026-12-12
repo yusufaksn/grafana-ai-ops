@@ -59,17 +59,20 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular/build:dev-server",
-          "configurations": {
-            "production": {
-              "buildTarget": "ui:build:production"
+              "builder": "@angular/build:dev-server",
+              "options": {
+                "proxyConfig": "proxy.conf.json"
+              },
+              "configurations": {
+                "production": {
+                  "buildTarget": "ui:build:production"
+                },
+                "development": {
+                  "buildTarget": "ui:build:development"
+                }
+              },
+              "defaultConfiguration": "development"
             },
-            "development": {
-              "buildTarget": "ui:build:development"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test"
         }
