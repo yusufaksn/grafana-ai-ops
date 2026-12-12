@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding-top: 10px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+  border-top: 1px solid #2b3442;
+}
+
+.save-button:not(:disabled) {
+  background: #ff9830;
+  color: #10141c;
+}
+
+.error-message {
+  color: #f87171;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
