@@ -3,4 +3,16 @@ export interface AiProvider {
   name: string;
   code: string;
   enabled: boolean;
+  apiKeyRef: string | null;
+  baseUrlRef: string | null;
 }
+
+export interface CreateProviderRequest {
+  name: string;
+  code: string;
+  enabled: boolean;
+  apiKeyRef: string | null;
+  baseUrlRef: string | null;
+}
+
+export type UpdateProviderRequest = CreateProviderRequest;

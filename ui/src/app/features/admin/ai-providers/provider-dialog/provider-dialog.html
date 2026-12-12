@@ -1,0 +1,111 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Edit Provider' : 'Add Provider' }}
+</h2>
+
+<form #providerForm="ngForm"
+      (ngSubmit)="providerForm.valid && save()">
+
+  <mat-dialog-content>
+
+    <div class="form-fields">
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Provider Name</mat-label>
+
+        <input matInput
+               name="name"
+               [(ngModel)]="request.name"
+               placeholder="OpenAI"
+               required>
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Provider Code</mat-label>
+
+        <input matInput
+               name="code"
+               [(ngModel)]="request.code"
+               placeholder="openai"
+               required>
+
+      </mat-form-field>
+
+      <div class="section-title">
+        Configuration References
+      </div>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>API Key Reference</mat-label>
+
+        <input matInput
+               name="apiKeyRef"
+               [(ngModel)]="request.apiKeyRef"
+               placeholder="OPENAI_API_KEY"
+               autocomplete="off">
+
+        <mat-hint>
+          Configuration reference, not the actual API key
+        </mat-hint>
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Base URL Reference</mat-label>
+
+        <input matInput
+               name="baseUrlRef"
+               [(ngModel)]="request.baseUrlRef"
+               placeholder="OPENAI_BASE_URL"
+               autocomplete="off">
+
+        <mat-hint>
+          Optional base URL configuration reference
+        </mat-hint>
+
+      </mat-form-field>
+
+      <mat-checkbox name="enabled"
+                    [(ngModel)]="request.enabled">
+        Enable provider
+      </mat-checkbox>
+
+    </div>
+
+    @if (error()) {
+      <div class="error-message">
+        {{ error() }}
+      </div>
+    }
+
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+
+    <button mat-button
+            type="button"
+            mat-dialog-close
+            [disabled]="loading()">
+      Cancel
+    </button>
+
+    <button mat-flat-button
+            type="submit"
+            class="save-button"
+            [disabled]="providerForm.invalid || loading()">
+
+      @if (loading()) {
+        Saving...
+      } @else {
+        {{ isEdit ? 'Save Changes' : 'Create Provider' }}
+      }
+
+    </button>
+
+  </mat-dialog-actions>
+
+</form>

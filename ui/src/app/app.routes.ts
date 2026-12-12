@@ -13,14 +13,16 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () =>
-      import('./features/auth/login/login').then(m => m.Login)
+      import('./features/auth/login/login')
+        .then(m => m.Login)
   },
   {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { role: 'ADMIN' },
     loadComponent: () =>
-      import('./features/admin/layout/layout').then(m => m.Layout),
+      import('./features/admin/layout/layout')
+        .then(m => m.Layout),
     children: [
       {
         path: '',
@@ -30,7 +32,14 @@ export const routes: Routes = [
       {
         path: 'users',
         loadComponent: () =>
-          import('./features/admin/users/users').then(m => m.Users)
+          import('./features/admin/users/users')
+            .then(m => m.Users)
+      },
+      {
+        path: 'ai-providers',
+        loadComponent: () =>
+          import('./features/admin/ai-providers/ai-providers')
+            .then(m => m.AiProviders)
       },
       {
         path: 'usage-limits',
@@ -45,7 +54,8 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard],
     data: { role: 'USER' },
     loadComponent: () =>
-      import('./features/user/layout/layout').then(m => m.Layout)
+      import('./features/user/layout/layout')
+        .then(m => m.Layout)
   },
   {
     path: '**',
