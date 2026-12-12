@@ -351,3 +351,19 @@ grafana-ai-ops/
 - Expanded integration tests for provider selection, quotas, and conversation ownership.
 - Atomic token reservations and stricter quota enforcement.
 - Improved usage accounting for failed or cancelled streams.
+
+## Disclaimer
+
+This project is an open-source development and experimentation project. It has not been certified or independently audited for production use. AI-generated findings and recommendations may be inaccurate or incomplete; independently verify them before taking operational action.
+
+Operators are responsible for deployment, access controls, secret management, data privacy, infrastructure changes, and third-party API costs. Application-level token quotas are soft limits and do not guarantee a spending cap.
+
+This is an independent project and is not affiliated with, endorsed by, or officially supported by Grafana Labs.
+
+The software is provided on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, as set out in the Apache License 2.0. Limitations of liability are governed by that license and applicable law.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+See [SECURITY.md](SECURITY.md) for security guidance and vulnerability reporting.
