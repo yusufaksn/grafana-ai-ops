@@ -80,6 +80,8 @@ class AiModelServiceIntegrationTest {
 
     @BeforeEach
     fun setUp() {
+        clearSeedData()
+
         providerId = providerService.create(
             CreateAiProviderRequest(
                 name = "OpenAI",
@@ -87,6 +89,29 @@ class AiModelServiceIntegrationTest {
                 apiKeyRef = "OPENAI_API_KEY"
             )
         ).id
+    }
+
+    private fun clearSeedData() {
+        entityManager.createNativeQuery(
+            """
+        UPDATE ai_models
+        SET deleted_at = NOW(),
+            enabled = FALSE,
+            is_default = FALSE
+        WHERE deleted_at IS NULL
+        """.trimIndent()
+        ).executeUpdate()
+
+        entityManager.createNativeQuery(
+            """
+        UPDATE ai_providers
+        SET deleted_at = NOW(),
+            enabled = FALSE
+        WHERE deleted_at IS NULL
+        """.trimIndent()
+        ).executeUpdate()
+
+        entityManager.clear()
     }
 
     @Test

@@ -16,7 +16,7 @@ import reactor.core.publisher.Flux
 @RequestMapping("/api/ai")
 @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
 class ChatController(
-    private val aiOpsChatService: AiOpsChatService
+    private val aiOpsChatService: AiOpsChatService,
 ) {
 
     @PostMapping("/chat")

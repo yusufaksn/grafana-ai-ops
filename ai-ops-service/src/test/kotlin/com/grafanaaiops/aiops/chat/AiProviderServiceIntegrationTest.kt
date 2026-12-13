@@ -70,10 +70,13 @@ class AiProviderServiceIntegrationTest {
 
     @Test
     fun `should create provider`() {
+        val code = generateCode()
+        val name = "Test Provider $code"
+
         val response = service.create(
             CreateAiProviderRequest(
-                name = "OpenAI",
-                code = "openai",
+                name = name,
+                code = code,
                 enabled = true,
                 apiKeyRef = "OPENAI_API_KEY"
             )
@@ -84,8 +87,8 @@ class AiProviderServiceIntegrationTest {
         val entity = repository.findById(response.id)
             .orElseThrow()
 
-        assertEquals("OpenAI", entity.name)
-        assertEquals("openai", entity.code)
+        assertEquals(name, entity.name)
+        assertEquals(code, entity.code)
         assertEquals("OPENAI_API_KEY", entity.apiKeyRef)
         assertTrue(entity.enabled)
         assertNotNull(entity.createdAt)
@@ -109,12 +112,8 @@ class AiProviderServiceIntegrationTest {
     fun `should find all providers`() {
         val openai = createProvider()
 
-        val anthropic = service.create(
-            CreateAiProviderRequest(
-                name = "Anthropic",
-                code = "anthropic",
-                apiKeyRef = "ANTHROPIC_API_KEY"
-            )
+        val anthropic = createProvider(
+            apiKeyRef = "ANTHROPIC_API_KEY"
         )
 
         entityManager.clear()
@@ -144,7 +143,7 @@ class AiProviderServiceIntegrationTest {
             .orElseThrow()
 
         assertEquals("OpenAI Updated", entity.name)
-        assertEquals("openai", entity.code)
+        assertEquals(created.code, entity.code)
         assertEquals("OPENAI_API_KEY", entity.apiKeyRef)
         assertFalse(entity.enabled)
         assertNotNull(entity.updatedAt)
@@ -152,10 +151,10 @@ class AiProviderServiceIntegrationTest {
 
     @Test
     fun `should reject duplicate provider code`() {
-        createProvider()
+        val created = createProvider()
 
         val exception = assertThrows<ResponseStatusException> {
-            createProvider()
+            createProvider(code = created.code)
         }
 
         assertEquals(HttpStatus.CONFLICT, exception.statusCode)
@@ -163,20 +162,14 @@ class AiProviderServiceIntegrationTest {
 
     @Test
     fun `should reject duplicate provider code on update`() {
-        createProvider()
-
-        val anthropic = service.create(
-            CreateAiProviderRequest(
-                name = "Anthropic",
-                code = "anthropic"
-            )
-        )
+        val openai = createProvider()
+        val anthropic = createProvider()
 
         val exception = assertThrows<ResponseStatusException> {
             service.update(
                 anthropic.id,
                 UpdateAiProviderRequest(
-                    code = "openai"
+                    code = openai.code
                 )
             )
         }
@@ -224,18 +217,24 @@ class AiProviderServiceIntegrationTest {
 
         service.delete(created.id)
 
-        val recreated = createProvider()
+        val recreated = createProvider(code = created.code)
 
         assertNotEquals(created.id, recreated.id)
         assertEquals(created.code, recreated.code)
     }
 
-    private fun createProvider() = service.create(
+    private fun generateCode(): String =
+        "test-${UUID.randomUUID()}"
+
+    private fun createProvider(
+        code: String = generateCode(),
+        apiKeyRef: String = "OPENAI_API_KEY"
+    ) = service.create(
         CreateAiProviderRequest(
-            name = "OpenAI",
-            code = "openai",
+            name = "Test Provider $code",
+            code = code,
             enabled = true,
-            apiKeyRef = "OPENAI_API_KEY"
+            apiKeyRef = apiKeyRef
         )
     )
 }
