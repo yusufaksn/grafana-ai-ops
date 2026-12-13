@@ -1,5 +1,6 @@
 package com.grafanaaiops.aiops.chat.repository
 
+import com.grafanaaiops.aiops.chat.dto.AiTokenUsageReportProjection
 import com.grafanaaiops.aiops.chat.dto.AiUsageLimitProjection
 import com.grafanaaiops.aiops.chat.model.AiTokenUsageEntity
 import org.springframework.data.jpa.repository.JpaRepository
@@ -52,4 +53,39 @@ interface AiTokenUsageRepository : JpaRepository<AiTokenUsageEntity, UUID> {
         @Param("monthStart") monthStart: Instant,
         @Param("monthEnd") monthEnd: Instant
     ): AiUsageLimitProjection
+
+    @Query(
+        value = """
+        SELECT
+            CAST(t.created_at AT TIME ZONE 'Europe/Istanbul' AS DATE) AS "usageDate",
+            u.id AS "userId",
+            u.username AS "username",
+            p.name AS "providerName",
+            m.display_name AS "modelName",
+            CAST(SUM(t.input_tokens) AS BIGINT) AS "inputTokens",
+            CAST(SUM(t.output_tokens) AS BIGINT) AS "outputTokens",
+            CAST(SUM(t.total_tokens) AS BIGINT) AS "totalTokens"
+        FROM ai_token_usages t
+        JOIN users u ON u.id = t.user_id
+        JOIN ai_models m ON m.id = t.model_id
+        JOIN ai_providers p ON p.id = m.provider_id
+        WHERE t.created_at >= :startDate
+          AND t.created_at < :endDate
+          AND t.deleted_at IS NULL
+        GROUP BY
+            "usageDate",
+            u.id,
+            u.username,
+            p.id,
+            p.name,
+            m.id,
+            m.display_name
+        ORDER BY "usageDate" DESC, "totalTokens" DESC
+    """,
+        nativeQuery = true
+    )
+    fun findUsageReport(
+        @Param("startDate") startDate: Instant,
+        @Param("endDate") endDate: Instant
+    ): List<AiTokenUsageReportProjection>
 }

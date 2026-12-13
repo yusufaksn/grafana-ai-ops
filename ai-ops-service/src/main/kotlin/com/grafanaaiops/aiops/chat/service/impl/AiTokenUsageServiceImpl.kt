@@ -10,6 +10,8 @@ import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import com.grafanaaiops.aiops.chat.dto.AiTokenUsageReportProjection
+import java.time.Instant
 
 @Service
 class AiTokenUsageServiceImpl(
@@ -76,5 +78,24 @@ class AiTokenUsageServiceImpl(
                 "Token usage limit is not configured"
             )
         }
+    }
+
+    @Transactional(readOnly = true)
+    override fun findUsageReport(
+        startDate: Instant,
+        endDate: Instant
+    ): List<AiTokenUsageReportProjection> {
+
+        if (!startDate.isBefore(endDate)) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Invalid date range"
+            )
+        }
+
+        return aiTokenUsageRepository.findUsageReport(
+            startDate,
+            endDate
+        )
     }
 }

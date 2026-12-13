@@ -64,6 +64,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/usage-limits/usage-limits')
             .then(m => m.UsageLimits)
+      },
+      {
+        path: 'token-usage',
+        loadComponent: () =>
+          import('./features/admin/token-usage/token-usage')
+            .then(m => m.TokenUsage)
       }
     ]
   },
