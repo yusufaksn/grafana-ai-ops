@@ -17,7 +17,9 @@
     <div class="conversation-list">
 
       @if (loadingConversations()) {
-        <p class="sidebar-info">Loading conversations...</p>
+        <p class="sidebar-info">
+          Loading conversations...
+        </p>
       }
 
       @if (conversationError()) {
@@ -26,7 +28,8 @@
           {{ conversationError() }}
         </p>
 
-        <button mat-button (click)="loadConversations()">
+        <button mat-button
+                (click)="loadConversations()">
           Retry
         </button>
 
@@ -37,7 +40,8 @@
         <div class="conversation-item"
              [class.active]="activeId() === conversation.id">
 
-          <button class="conversation-link"
+          <button type="button"
+                  class="conversation-link"
                   [disabled]="busy()"
                   (click)="selectConversation(conversation)">
 
@@ -49,35 +53,40 @@
 
           </button>
 
-          <button mat-icon-button
-                  aria-label="Conversation options"
-                  [disabled]="busy()"
-                  [matMenuTriggerFor]="conversationMenu">
-            <mat-icon>more_horiz</mat-icon>
-          </button>
+          <div class="conversation-actions">
 
-          <mat-menu #conversationMenu="matMenu">
+            <button type="button"
+                    class="conversation-action edit-action"
+                    title="Rename conversation"
+                    aria-label="Rename conversation"
+                    [disabled]="busy()"
+                    (click)="openRenameDialog(conversation)">
 
-            <button mat-menu-item
-                    (click)="openRenameDialog(conversation, renameDialog)">
               <mat-icon>edit</mat-icon>
-              Rename
+
             </button>
 
-            <button mat-menu-item
-                    (click)="openDeleteDialog(conversation, deleteDialog)">
+            <button type="button"
+                    class="conversation-action delete-action"
+                    title="Delete conversation"
+                    aria-label="Delete conversation"
+                    [disabled]="busy()"
+                    (click)="openDeleteDialog(conversation)">
+
               <mat-icon>delete_outline</mat-icon>
-              Delete
+
             </button>
 
-          </mat-menu>
+          </div>
 
         </div>
 
       } @empty {
 
         @if (!loadingConversations() && !conversationError()) {
-          <p class="sidebar-info">No conversations yet.</p>
+          <p class="sidebar-info">
+            No conversations yet.
+          </p>
         }
 
       }
@@ -152,8 +161,10 @@
             @for (model of filteredModels(); track model.id) {
 
               <mat-option [value]="model.id">
+
                 {{ model.displayName || model.name }}
                 {{ model.isDefault ? '(Default)' : '' }}
+
               </mat-option>
 
             } @empty {
@@ -190,7 +201,9 @@
           <div class="welcome">
 
             <div class="welcome-icon">
+
               <mat-icon>monitor_heart</mat-icon>
+
             </div>
 
             <h1>How can I help you?</h1>
@@ -204,7 +217,8 @@
 
               @for (suggestion of suggestions; track suggestion) {
 
-                <button class="suggestion"
+                <button type="button"
+                        class="suggestion"
                         (click)="selectSuggestion(suggestion)">
 
                   <mat-icon>analytics</mat-icon>
@@ -233,7 +247,9 @@
             @if (message.role === 'ASSISTANT') {
 
               <div class="assistant-avatar">
+
                 <mat-icon>monitor_heart</mat-icon>
+
               </div>
 
               <div class="assistant-response">
@@ -276,7 +292,9 @@
 
             <mat-spinner diameter="22" />
 
-            <span>Analyzing your infrastructure...</span>
+            <span>
+              Analyzing your infrastructure...
+            </span>
 
           </div>
 
@@ -305,12 +323,15 @@
       }
 
       @if (error()) {
+
         <div class="error-message">
           {{ error() }}
         </div>
+
       }
 
-      <form class="composer" (ngSubmit)="sendMessage()">
+      <form class="composer"
+            (ngSubmit)="sendMessage()">
 
         <textarea name="message"
                   [(ngModel)]="draft"
@@ -322,8 +343,11 @@
         <div class="composer-actions">
 
           <span class="composer-label">
+
             <mat-icon>bolt</mat-icon>
+
             AI-powered analysis
+
           </span>
 
           <button mat-icon-button
@@ -347,11 +371,17 @@
       <div class="composer-footer">
 
         @if (!selectedProviderId()) {
+
           Select an AI provider to get started.
+
         } @else if (!selectedModelId()) {
+
           Select an AI model to continue.
+
         } @else {
+
           AI-generated analysis may require verification.
+
         }
 
       </div>
@@ -361,65 +391,3 @@
   </section>
 
 </div>
-
-<ng-template #renameDialog>
-
-  <h2 mat-dialog-title>Rename Conversation</h2>
-
-  <mat-dialog-content>
-
-    <mat-form-field appearance="outline"
-                    class="rename-field">
-
-      <mat-label>Conversation Title</mat-label>
-
-      <input matInput [(ngModel)]="renameTitle">
-
-    </mat-form-field>
-
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-
-    <button mat-button mat-dialog-close>
-      Cancel
-    </button>
-
-    <button mat-flat-button
-            [disabled]="!renameTitle.trim()"
-            [mat-dialog-close]="renameTitle">
-      Save Changes
-    </button>
-
-  </mat-dialog-actions>
-
-</ng-template>
-
-<ng-template #deleteDialog let-conversation>
-
-  <h2 mat-dialog-title>Delete Conversation</h2>
-
-  <mat-dialog-content>
-
-    <p>
-      Are you sure you want to delete
-      <strong>{{ conversation.title }}</strong>?
-    </p>
-
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-
-    <button mat-button mat-dialog-close>
-      Cancel
-    </button>
-
-    <button mat-flat-button
-            class="confirm-delete-button"
-            [mat-dialog-close]="true">
-      Delete
-    </button>
-
-  </mat-dialog-actions>
-
-</ng-template>

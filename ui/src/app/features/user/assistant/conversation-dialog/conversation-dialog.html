@@ -1,0 +1,53 @@
+<h2 mat-dialog-title>
+  {{ data.mode === 'rename'
+  ? 'Rename Conversation'
+  : 'Delete Conversation' }}
+</h2>
+
+<mat-dialog-content>
+
+  @if (data.mode === 'rename') {
+
+    <mat-form-field appearance="outline"
+                    class="title-field">
+
+      <mat-label>Conversation Title</mat-label>
+
+      <input matInput
+             [(ngModel)]="title"
+             (keydown.enter)="confirm()">
+
+    </mat-form-field>
+
+  } @else {
+
+    <p>
+      Are you sure you want to delete
+      <strong>{{ data.title }}</strong>?
+    </p>
+
+    <p class="delete-warning">
+      This conversation will be deleted.
+    </p>
+
+  }
+
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+
+  <button mat-button mat-dialog-close>
+    Cancel
+  </button>
+
+  <button mat-flat-button
+          [class.delete-button]="data.mode === 'delete'"
+          [class.save-button]="data.mode === 'rename'"
+          [disabled]="data.mode === 'rename' && !title.trim()"
+          (click)="confirm()">
+
+    {{ data.mode === 'rename' ? 'Save Changes' : 'Delete' }}
+
+  </button>
+
+</mat-dialog-actions>

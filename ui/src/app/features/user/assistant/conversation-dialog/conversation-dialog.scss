@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+.title-field {
+  width: 100%;
+  margin-top: 12px;
+}
+
+mat-dialog-content {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+  border-top: 1px solid var(--app-border);
+}
+
+.delete-warning {
+  color: var(--app-danger);
+  font-size: 13px;
+}
+
+.delete-button:not(:disabled) {
+  background: var(--app-danger);
+  color: var(--app-background);
+}
+
+.save-button:not(:disabled) {
+  background: var(--app-primary);
+  color: var(--app-on-primary);
+}

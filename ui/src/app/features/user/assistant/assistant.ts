@@ -4,7 +4,6 @@ import {
   inject,
   signal,
   OnInit,
-  TemplateRef,
   ElementRef,
   viewChild,
   afterNextRender,
@@ -23,6 +22,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+
+import { ConversationDialog } from './conversation-dialog/conversation-dialog';
 
 import { AiChatService } from '../../../core/services/ai-chat.service';
 import { AiProviderService } from '../../../core/services/ai-provider.service';
@@ -88,7 +89,6 @@ export class Assistant implements OnInit {
   conversationError = signal('');
 
   draft = '';
-  renameTitle = '';
 
   suggestions = [
     'Analyze slow database queries',
@@ -381,18 +381,17 @@ export class Assistant implements OnInit {
     }
   }
 
-  async openRenameDialog(
-    conversation: Conversation,
-    template: TemplateRef<unknown>
-  ): Promise<void> {
+  async openRenameDialog(conversation: Conversation): Promise<void> {
 
     if (this.busy()) return;
 
-    this.renameTitle = conversation.title;
-
-    const ref = this.dialog.open(template, {
-      width: '420px',
-      maxWidth: '95vw'
+    const ref = this.dialog.open(ConversationDialog, {
+      width: '440px',
+      maxWidth: '95vw',
+      data: {
+        mode: 'rename',
+        title: conversation.title
+      }
     });
 
     const title = await firstValueFrom(
@@ -437,17 +436,17 @@ export class Assistant implements OnInit {
     }
   }
 
-  async openDeleteDialog(
-    conversation: Conversation,
-    template: TemplateRef<unknown>
-  ): Promise<void> {
+  async openDeleteDialog(conversation: Conversation): Promise<void> {
 
     if (this.busy()) return;
 
-    const ref = this.dialog.open(template, {
-      width: '420px',
+    const ref = this.dialog.open(ConversationDialog, {
+      width: '440px',
       maxWidth: '95vw',
-      data: conversation
+      data: {
+        mode: 'delete',
+        title: conversation.title
+      }
     });
 
     const confirmed = await firstValueFrom(

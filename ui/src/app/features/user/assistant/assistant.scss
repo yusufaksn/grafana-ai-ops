@@ -112,6 +112,70 @@
   }
 }
 
+/* Conversation actions */
+
+.conversation-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  padding-right: 6px;
+}
+
+.conversation-action {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-text-muted);
+  cursor: pointer;
+  transition: color 150ms ease;
+
+  mat-icon {
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
+    line-height: 15px;
+  }
+
+  &:hover,
+  &:active {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--app-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.edit-action:hover:not(:disabled) {
+  color: var(--app-primary-hover);
+}
+
+.delete-action:hover:not(:disabled) {
+  color: var(--app-danger);
+}
+
 .sidebar-info {
   padding: 8px;
   color: var(--app-text-muted);
