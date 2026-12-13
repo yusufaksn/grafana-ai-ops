@@ -2,24 +2,29 @@
 
 AI-powered observability assistant for investigating application performance, service health, and database issues through natural-language questions.
 
-Built with Kotlin, Spring Boot, Spring AI, and Grafana MCP, it combines Prometheus metrics and Loki logs with dynamic AI model selection, token quota management, persistent conversation history, and authenticated API access.
+## Demo
+
+https://github.com/user-attachments/assets/f3f4d3fd-48f5-4549-8bb6-2c9d4bdf1a20
+
+
+Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP with a Kotlin/Spring AI backend and an Angular web interface. It supports local and cloud LLMs, configurable system prompts, administrator-controlled MCP tools, and per-user token management.
 
 ## Features
 
-- Local and cloud LLM support: Ollama, OpenAI, Anthropic Claude, and Google Gemini.
-- Dynamic provider and model selection per request, backed by PostgreSQL.
-- Centralized system prompts, question-based MCP tool selection, and restricted read-only tool access.
-- JWT authentication, role-based access control (`ADMIN`, `USER`), and admin-only user management.
-- User- and model-based daily/monthly token quotas with persistent usage tracking.
-- Persistent conversations, automatic chat titles, and context-aware follow-up questions.
-- JSON and Server-Sent Events (SSE) chat APIs with token usage tracking.
-- Separate PostgreSQL databases, Flyway migrations, audit fields, soft deletion, and Docker Compose deployment.
+- **Angular web UI:** AI chat with streaming responses, persistent conversations, and an administration panel.
+- **Multi-provider and multi-model support:** Ollama, OpenAI, Anthropic Claude, and Google Gemini, with database-backed configuration and dynamic model selection per request.
+- **System prompt management:** Administrators can manage prompts and select the default prompt without restarting the application.
+- **Dynamic MCP tool management:** Automatic tool discovery and synchronization, availability tracking, manual synchronization, and administrator-controlled tool selection.
+- **Token management:** Daily and monthly token quotas per user and model, persistent usage tracking, and date-filtered daily usage reports.
+- **Authentication and authorization:** JWT authentication, `ADMIN` and `USER` roles, and administrator-only configuration management.
+- **Observability:** Prometheus metrics, Loki logs, service health checks, and slow SQL investigation through read-only Grafana MCP tools.
+- **Persistence and deployment:** Separate PostgreSQL databases, Flyway migrations, audit fields, soft deletion, and Docker Compose infrastructure.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    CLIENT["API Client"]
+    UI["Angular Web UI<br/>AI Assistant · Admin Panel"]
 
     subgraph MODELS["LLM Providers · Dynamic per-request selection"]
         direction LR
@@ -32,10 +37,12 @@ flowchart TB
     subgraph COMPOSE["Docker Compose · grafana-ai-ops"]
         subgraph AI["AI & MCP Layer"]
             APP["AI Ops Service · :8081<br/>Kotlin / Spring Boot / Spring AI<br/>JWT · RBAC · AI orchestration"]
-            FACTORY["Chat Model Factory<br/>Dynamic provider & model selection"]
-            USAGE["Token Management<br/>Daily / monthly quotas · Usage tracking"]
-            HISTORY["Conversation Management<br/>Chat history · Context window"]
-            AIDB[("AI Ops PostgreSQL 17 · :5433<br/>Users · Providers · Models<br/>Quotas · Usage · Conversations · Messages")]
+            FACTORY["Chat Model Factory<br/>Provider & model selection"]
+            CONFIG["System Prompt Management<br/>Active default prompt"]
+            REGISTRY["MCP Tool Registry<br/>Discovery · Sync · Enabled tools"]
+            USAGE["Token Management<br/>Daily / monthly quotas · Usage reports"]
+            HISTORY["Conversation Management<br/>Persistent history · Context"]
+            AIDB[("AI Ops PostgreSQL 17 · :5433<br/>Users · Providers · Models · Prompts<br/>MCP Tools · Quotas · Usage · Conversations")]
             MCP["Grafana MCP · :8000<br/>Authenticated · Read-only"]
         end
 
@@ -48,22 +55,28 @@ flowchart TB
 
         subgraph WORKLOAD["Monitored Workload"]
             TICKET["Ticket Service · :8080<br/>Spring Boot / Actuator"]
-            DB[("Ticket PostgreSQL 17<br/>:5432")]
+            DB[("Ticket PostgreSQL 17 · :5432")]
         end
     end
 
-    CLIENT -->|"REST / SSE · JWT"| APP
-    APP -->|Build chat model| FACTORY
+    UI <-->|"REST / SSE · JWT"| APP
+    APP --> FACTORY
+    APP --> CONFIG
+    APP --> REGISTRY
     APP --> USAGE
     APP --> HISTORY
-    APP -->|"Users / model metadata"| AIDB
-    USAGE -->|JPA| AIDB
-    HISTORY -->|JPA| AIDB
+    FACTORY --> AIDB
+    CONFIG --> AIDB
+    REGISTRY --> AIDB
+    USAGE --> AIDB
+    HISTORY --> AIDB
+    APP -->|"User management"| AIDB
     APP <-->|HTTP| LOCAL
     APP <-.->|HTTPS| OPENAI
     APP <-.->|HTTPS| CLAUDE
     APP <-.->|HTTPS| GEMINI
-    APP <-->|"Streamable HTTP · Bearer token"| MCP
+    REGISTRY <-->|"Tool discovery"| MCP
+    APP <-->|"Streamable HTTP · Selected tools"| MCP
     MCP <-->|"Grafana API · Service account"| GRAFANA
     GRAFANA <-->|PromQL| PROM
     GRAFANA <-->|LogQL| LOKI
@@ -80,8 +93,8 @@ flowchart TB
     classDef obs fill:#CCFBF1,stroke:#0F766E,color:#134E4A
     classDef workload fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
 
-    class CLIENT client
-    class APP,FACTORY,USAGE,HISTORY,MCP,AIDB ai
+    class UI client
+    class APP,FACTORY,CONFIG,REGISTRY,USAGE,HISTORY,MCP,AIDB ai
     class LOCAL local
     class OPENAI,CLAUDE,GEMINI cloud
     class GRAFANA,PROM,LOKI,ALLOY obs
@@ -94,40 +107,63 @@ flowchart TB
     style WORKLOAD fill:#EFF6FF,stroke:#93C5FD,color:#1E40AF
 ```
 
-The AI Ops service resolves the selected model and its provider from PostgreSQL for each request. A shared factory builds the appropriate Spring AI chat model using connection settings from the environment. Spring AI executes selected Grafana MCP tools, while the application manages authentication, quotas, conversation context, and usage tracking.
+The AI Ops service checks the authenticated user's quota, resolves the selected provider and model, loads the default system prompt and conversation history, and supplies enabled, available MCP tools to the model. Spring AI orchestrates tool calls and response generation; completed responses and reported token usage are persisted in PostgreSQL.
 
-Ollama runs on the host; cloud providers are optional. Database ports shown above are host ports. The default Compose stack includes Prometheus and Loki; Tempo tools require a configured Tempo datasource.
+Ollama runs on the host; cloud providers are optional. Database ports shown above are host ports. The default monitoring stack includes Prometheus and Loki.
 
-## Screenshots
+## System Prompts & MCP Tools
 
-### Service Analysis
+**The system prompt is a critical part of the observability workflow.** It guides the model in selecting relevant data sources and tools, filtering by the target service, interpreting telemetry, and grounding findings in available evidence. Prompt quality can directly affect analysis accuracy, tool-calling behavior, response time, and token consumption.
 
-![Service analysis](docs/images/ask-service-up.png)
+Administrators can manage system prompts and choose the active default. The default prompt is loaded for each new chat request.
 
-### Slow Query Analysis
+The MCP tool registry discovers tools at startup and synchronizes them weekly. Administrators can also trigger synchronization manually and enable or disable individual tools. Newly discovered tools are disabled by default; unavailable tools are excluded from model requests.
 
-![Slow query analysis](docs/images/slow-query-analysis.png)
+Only enabled and available tools are supplied to the model. Keeping the tool set focused on the monitoring environment reduces unnecessary tool definitions and may improve latency and token efficiency. Tool selection and the number of actual calls remain model-dependent.
+
+![MCP tool selection in the admin panel](docs/images/tool-select.png)
+
+## Token Management
+
+Administrators configure daily and/or monthly token limits per user and model. At least one quota must be configured before a user can chat with that model.
+
+- Recorded usage is checked before each chat request.
+- Input, output, and total tokens are tracked for completed responses when usage metadata is available.
+- The admin panel provides daily usage reports by user, provider, and model, with date filtering.
+- Daily and monthly quota periods are calculated from stored usage without scheduled reset jobs.
+
+Token quotas are **soft limits**. An accepted request can exceed its remaining quota, and concurrent requests may also exceed the configured limit. Failed or cancelled responses may not have complete usage accounting.
+
+Token consumption depends on the selected model, system prompt, conversation history, and MCP tool calls. Users and operators are responsible for monitoring their usage and any associated provider charges. Application quotas do not guarantee a spending cap.
+
+## Conversation Management
+
+Conversations and completed assistant responses are stored in PostgreSQL. The assistant supports automatic conversation titles, conversation history, context-aware follow-up questions, and model switching. Conversation ownership is enforced on the server. Both JSON and SSE chat are supported.
 
 ## Technology Stack
 
-Kotlin, Java 21, Spring Boot, Spring AI, Spring Security, Spring Data JPA, PostgreSQL 17, Flyway, Grafana MCP, Prometheus, Loki, Grafana Alloy, Docker Compose.
+**Frontend:** Angular, Angular Material, TypeScript, SCSS.
+
+**Backend:** Kotlin, Java 21, Spring Boot, Spring AI, Spring Security, Spring Data JPA, PostgreSQL 17, Flyway.
+
+**Observability & infrastructure:** Grafana MCP, Grafana, Prometheus, Loki, Grafana Alloy, Docker Compose.
 
 ## Getting Started
 
 ### 1. Configure the environment
 
-Requires Docker with Docker Compose, and either a local Ollama instance or a cloud LLM API key. Java 21 is required when running the Spring Boot services on the host.
+Requires Docker with Docker Compose and either a local Ollama instance or a cloud LLM API key. Java 21 is required when running Spring Boot services on the host. Node.js and npm are required when running the Angular application locally.
 
-Copy `.env.example` to `.env` in the project root and configure both PostgreSQL databases, Grafana, and the provider connection settings.
+Copy `.env.example` to `.env` in the project root and configure both PostgreSQL databases, Grafana, and provider connection settings.
 
-Generate separate random secrets for `MCP_GRAFANA_SERVER_TOKEN` and `JWT_SECRET`. For example, with OpenSSL:
+Generate separate random secrets for `MCP_GRAFANA_SERVER_TOKEN` and `JWT_SECRET`:
 
 ```bash
 openssl rand -hex 32
 openssl rand -base64 32
 ```
 
-Use the hexadecimal value for the MCP token and the Base64 value for the JWT secret. Configure the initial admin and token expiration:
+Use the hexadecimal value for the MCP token and the Base64 value for the JWT secret. Configure the initial administrator:
 
 ```dotenv
 ADMIN_SEED_ENABLED=true
@@ -139,7 +175,7 @@ JWT_ISSUER=grafana-ai-ops
 JWT_EXPIRATION_SECONDS=3600
 ```
 
-Choose an admin password of at least 12 characters. Keep all real credentials in `.env`, not `.env.example`.
+Choose an admin password of at least 12 characters. Keep real credentials in `.env`, not `.env.example`.
 
 ### 2. Start Grafana and the databases
 
@@ -147,11 +183,11 @@ Choose an admin password of at least 12 characters. Keep all real credentials in
 docker compose up -d --build grafana prometheus loki alloy ai-ops-postgres
 ```
 
-Open Grafana at [localhost:3000](http://localhost:3000). Verify the provisioned Prometheus (`http://prometheus:9090`) and Loki (`http://loki:3100`) datasources.
+Open Grafana at [localhost:3000](http://localhost:3000) and verify the provisioned Prometheus (`http://prometheus:9090`) and Loki (`http://loki:3100`) datasources.
 
 Under **Administration → Users and access → Service accounts**, create a service account with the **Viewer** role, generate its token, and set `GRAFANA_SERVICE_ACCOUNT_TOKEN` in `.env`.
 
-If Compose requires this variable before Grafana is running, use a temporary placeholder for this initial startup step only. Replace it with the actual service account token before starting Grafana MCP.
+If Compose requires this variable during initial startup, use a temporary placeholder and replace it with the actual token before starting Grafana MCP.
 
 ### 3. Configure AI providers
 
@@ -162,17 +198,15 @@ If Compose requires this variable before Grafana is running, use a temporary pla
 | Anthropic | `anthropic` | `ANTHROPIC_API_KEY` |
 | Google Gemini | `google-genai` | `GEMINI_API_KEY` |
 
-Providers and models are managed through PostgreSQL. Both must be enabled before they can be used. Provider records store configuration references rather than API key values.
+Both the provider and the model must be enabled before use. Provider records store configuration references rather than API key values.
 
-Ollama and `qwen3.5:9b` are enabled by default in the seed data. Start a local Ollama instance and pull the model:
+Ollama and `qwen3.5:9b` are enabled by default in the seed data. Start Ollama locally and pull the model:
 
 ```bash
 ollama pull qwen3.5:9b
 ```
 
-Cloud providers are optional and disabled by default. Configure their API keys and enable the desired provider and model before use. Verify that the selected model ID is available through the provider's API and supports tool calling. Cloud providers may incur usage charges.
-
-There is no startup-wide `AI_PROVIDER` setting or provider-specific model environment variable. The model is selected through `modelId` in each chat request.
+Cloud providers are optional and disabled by default. Configure their API keys and enable the desired provider and model. Select a model that supports tool calling. There is no global `AI_PROVIDER` setting; model selection is dynamic per request.
 
 ### 4. Start the application
 
@@ -180,135 +214,32 @@ There is no startup-wide `AI_PROVIDER` setting or provider-specific model enviro
 docker compose up -d --build
 ```
 
-For containerized AI Ops, pass the database, JWT, admin seed, MCP, and provider connection environment variables to the service. Use `ai-ops-postgres:5432` for its database, `http://mcp-grafana:8000` for MCP, and `http://host.docker.internal:11434` for host Ollama (host-gateway mapping may be required on Linux).
+For containerized AI Ops, use `ai-ops-postgres:5432` for its database, `http://mcp-grafana:8000` for MCP, and `http://host.docker.internal:11434` for host Ollama (host-gateway mapping may be required on Linux).
 
-Alternatively, run the AI Ops service from its own directory with `./mvnw spring-boot:run` (Windows: `./mvnw.cmd spring-boot:run`) after starting the infrastructure and `mcp-grafana`.
+Alternatively, run the AI Ops service from its own directory using `./mvnw spring-boot:run` (Windows: `./mvnw.cmd spring-boot:run`) after starting the infrastructure and Grafana MCP.
 
-Flyway initializes the AI Ops database, including provider and model seed records. When seeding is enabled and no active admin exists, the application initializes the admin account. After a successful seed, set `ADMIN_SEED_ENABLED=false`, remove the seed password, and restart or recreate the AI Ops service.
+Flyway initializes the AI Ops database. After the initial administrator has been seeded successfully, set `ADMIN_SEED_ENABLED=false`, remove the seed password, and restart or recreate the service.
 
-Model selection and database-backed configuration changes do not require a service restart. Changes to environment variables, such as API keys, require restarting or recreating the service.
+Database-backed model, prompt, quota, and tool configuration changes do not require a restart. Environment variable changes require restarting or recreating the service.
 
-Check health at [localhost:8081/actuator/health](http://localhost:8081/actuator/health).
+Backend health: [localhost:8081/actuator/health](http://localhost:8081/actuator/health).
 
-## Token Quota Management
+### 5. Start the web UI
 
-Administrators configure token quotas per user and model, with daily and/or monthly limits. At least one quota must be configured before a user can send a chat request with that model.
-
-- Quotas are checked before each chat request using recorded usage.
-- Input, output, and total tokens reported by Spring AI are stored in PostgreSQL for completed JSON and streaming responses when usage metadata is available.
-- MCP tool-calling rounds can increase the total token consumption; their usage is included when reported by Spring AI.
-- Daily and monthly consumption are calculated in a single SQL query, supported by a composite index on user, model, and creation time.
-- Quota periods follow UTC calendar boundaries. No scheduled reset job is required.
-- Requests without a configured quota return `403 Forbidden`. Exhausted quotas return `429 Too Many Requests` with the next applicable reset time in the error message.
-
-**Quota policy — Soft Limit:** An accepted request can finish even if its actual consumption exceeds the remaining quota. Subsequent requests are rejected once recorded usage reaches the limit. Concurrent requests may also exceed the quota. Atomic reservations and strict in-flight quota enforcement are not implemented in the current MVP.
-
-Failed or cancelled streams and responses without complete usage metadata are not fully accounted for by the current completion-based tracking.
-
-## Conversation Management
-
-- A new conversation is created automatically when `conversationId` is omitted.
-- The initial title is derived from the first user message and can be renamed later.
-- User messages and completed assistant responses are stored in PostgreSQL.
-- The latest 10 previous messages are included in the model context in chronological order.
-- A conversation can be continued using its ID, including when switching models.
-- Conversation ownership is enforced using the authenticated user ID.
-- Raw MCP tool results are not replayed as conversation history. New findings should be verified using the relevant tools when fresh data is required.
-
-The conversation history contributes to input token consumption. Streaming responses are aggregated for persistence without replacing the SSE response with a single buffered message.
-
-## API
-
-Base URL: `http://localhost:8081`
-
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/auth/login` | Public | Obtain a JWT |
-| POST | `/api/users` | ADMIN | Add a user |
-| GET | `/api/users` | ADMIN | List users |
-| PATCH | `/api/users/{id}` | ADMIN | Update a user |
-| DELETE | `/api/users/{id}` | ADMIN | Soft delete a user |
-| GET | `/api/admin/ai/models` | ADMIN | List AI models |
-| GET | `/api/admin/ai/models/{id}` | ADMIN | Get an AI model |
-| POST | `/api/admin/ai/models` | ADMIN | Add an AI model |
-| PUT | `/api/admin/ai/models/{id}` | ADMIN | Update an AI model |
-| DELETE | `/api/admin/ai/models/{id}` | ADMIN | Soft delete an AI model |
-| GET | `/api/admin/ai/usage-limits` | ADMIN | List token quotas |
-| GET | `/api/admin/ai/usage-limits/{id}` | ADMIN | Get a token quota |
-| GET | `/api/admin/ai/usage-limits/user/{userId}` | ADMIN | List quotas by user |
-| GET | `/api/admin/ai/usage-limits/model/{modelId}` | ADMIN | List quotas by model |
-| POST | `/api/admin/ai/usage-limits` | ADMIN | Configure a token quota |
-| PUT | `/api/admin/ai/usage-limits/{id}` | ADMIN | Update a token quota |
-| DELETE | `/api/admin/ai/usage-limits/{id}` | ADMIN | Soft delete a token quota |
-| POST | `/api/ai/chat` | ADMIN / USER | JSON analysis |
-| POST | `/api/ai/chat/stream` | ADMIN / USER | SSE analysis |
-| GET | `/api/ai/conversations` | ADMIN / USER | List own conversations |
-| GET | `/api/ai/conversations/{id}` | ADMIN / USER | Get own conversation details |
-| PUT | `/api/ai/conversations/{id}` | ADMIN / USER | Rename a conversation |
-| DELETE | `/api/ai/conversations/{id}` | ADMIN / USER | Soft delete a conversation |
-
-There is no public registration endpoint. Both roles use the same login endpoint. User identity for quota checks and conversation access is derived from the authenticated JWT, not from the chat request body.
-
-### Login
+For local frontend development, run the following from the Angular workspace:
 
 ```bash
-curl -X POST http://localhost:8081/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"your-admin-password"}'
+npm ci
+npx ng serve
 ```
 
-Use the returned JWT as a Bearer token for protected requests.
+Open [localhost:4200](http://localhost:4200) when using the default Angular development server configuration.
 
-### Configure a token quota
+Sign in as the initial administrator, verify the default system prompt, enable the MCP tools needed for your environment, and configure a token quota for the selected user and model. Then open the AI assistant and start a conversation.
 
-Get the target user ID from `/api/users` and the desired model ID from `/api/admin/ai/models`. Replace the placeholders below with those UUIDs.
+## Example: Slow SQL Investigation
 
-```bash
-curl -X POST http://localhost:8081/api/admin/ai/usage-limits \
-  -H 'Authorization: Bearer YOUR_ADMIN_JWT_TOKEN' \
-  -H 'Content-Type: application/json' \
-  -d '{"userId":"USER_UUID","modelId":"MODEL_UUID","periodType":"DAILY","tokenLimit":50000}'
-```
-
-Use `MONTHLY` to configure a monthly quota. Admin users also need a quota for their selected model when using the chat API.
-
-### Chat
-
-Start a new conversation by sending a model ID and a message:
-
-```bash
-curl -X POST http://localhost:8081/api/ai/chat \
-  -H 'Authorization: Bearer YOUR_JWT_TOKEN' \
-  -H 'Content-Type: application/json' \
-  -d '{"modelId":"MODEL_UUID","message":"What is the current status of the Ticket Service?"}'
-```
-
-The JSON response contains `data.conversationId` and `data.response`.
-
-To continue the conversation, include the returned conversation ID:
-
-```bash
-curl -X POST http://localhost:8081/api/ai/chat \
-  -H 'Authorization: Bearer YOUR_JWT_TOKEN' \
-  -H 'Content-Type: application/json' \
-  -d '{"modelId":"MODEL_UUID","conversationId":"CONVERSATION_UUID","message":"Summarize your previous analysis."}'
-```
-
-### Streaming
-
-```bash
-curl -i -N -X POST http://localhost:8081/api/ai/chat/stream \
-  -H 'Authorization: Bearer YOUR_JWT_TOKEN' \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: text/event-stream' \
-  -d '{"modelId":"MODEL_UUID","message":"Why is the Ticket Service slow?"}'
-```
-
-Streaming responses return the conversation ID in the `X-Conversation-Id` response header. Include that ID in subsequent requests to continue the same conversation.
-
-## Slow Query Analysis
-
-To log slow PostgreSQL queries for investigation through Loki, connect to the Ticket Service database:
+To capture slow PostgreSQL queries from the Ticket Service database:
 
 ```bash
 docker exec -it gao-postgres psql -U tickets -d tickets
@@ -319,51 +250,43 @@ ALTER SYSTEM SET log_min_duration_statement = '100ms';
 SELECT pg_reload_conf();
 ```
 
-Grafana Alloy forwards the database logs to Loki. Ask the AI Ops API whether there are any slow PostgreSQL queries.
+Grafana Alloy forwards database logs to Loki. With the relevant Loki tools enabled, ask the assistant:
+
+> Why are database queries slow in the Ticket Service?
+
+Review the returned evidence before applying any recommendation.
 
 ## Security Notes
 
-- Keep `.env`, API keys, JWT secrets, and Grafana/MCP tokens out of version control. Rotate exposed credentials.
-- User passwords are hashed with BCrypt; user, model, and quota administration is restricted to admins.
-- Provider configuration references are validated against allowed configuration paths. API keys are not stored in provider records.
-- Grafana MCP uses authenticated Streamable HTTP, `--disable-write`, a restricted tool allowlist, and a dedicated Viewer service account.
-- Treat retrieved logs and tool results as untrusted data. Read-only tools do not eliminate prompt injection or data disclosure risks.
-- Conversation ownership is checked on the server; chat history may contain sensitive operational information.
-- Cloud LLMs may receive metrics, logs, conversation context, and tool results. Review sensitive data before enabling external processing.
-- The Compose setup targets local development. Use TLS and restrict published ports and Docker socket access in production.
+- Keep credentials and tokens out of version control. Rotate exposed secrets.
+- User passwords are hashed with BCrypt. Administration is restricted to authorized users.
+- Provider configuration references are validated against allowed configuration paths; API keys are not stored in provider records.
+- Grafana MCP uses authenticated Streamable HTTP, read-only mode (`--disable-write`), a restricted tool allowlist, and a dedicated Viewer service account.
+- Treat logs and tool results as untrusted data. Read-only tools do not eliminate prompt injection or data disclosure risks.
+- Cloud LLMs may receive operational data and conversation context. Review sensitive data before enabling external processing.
+- The Compose setup targets local development. Use TLS, restrict published ports, and protect Docker socket access in production.
 
-## Repository Structure
+## Roadmap (V2)
 
-```text
-grafana-ai-ops/
-├── ai-ops-service/       # AI orchestration, security, quotas and conversations
-├── ticket-service/       # Monitored application
-├── infra/                # Grafana, Prometheus, Loki and Alloy configuration
-├── docs/images/          # Screenshots
-├── docker-compose.yml
-├── .env.example
-└── README.md
-```
-
-## Planned
-
-- Web UI for chat, conversation history, and administration.
-- Expanded integration tests for provider selection, quotas, and conversation ownership.
-- Atomic token reservations and stricter quota enforcement.
-- Improved usage accounting for failed or cancelled streams.
+- Atomic token reservations and stricter concurrent quota enforcement.
+- Improved usage accounting for failed or cancelled requests.
+- Chat cancellation and reconnection to in-progress streams.
+- Tool-calling and context optimization.
 
 ## Disclaimer
 
-This project is an open-source development and experimentation project. It has not been certified or independently audited for production use. AI-generated findings and recommendations may be inaccurate or incomplete; independently verify them before taking operational action.
+This project is intended for development and experimentation and has not been independently audited or certified for production use. AI-generated findings may be inaccurate or incomplete; verify them before taking operational action.
 
-Operators are responsible for deployment, access controls, secret management, data privacy, infrastructure changes, and third-party API costs. Application-level token quotas are soft limits and do not guarantee a spending cap.
+Operators are responsible for deployment, security, data privacy, usage monitoring, and third-party API costs. This project is independent and is not affiliated with or endorsed by Grafana Labs.
 
-This is an independent project and is not affiliated with, endorsed by, or officially supported by Grafana Labs.
-
-The software is provided on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, as set out in the Apache License 2.0. Limitations of liability are governed by that license and applicable law.
+The software is provided on an "AS IS" BASIS, without warranties or conditions of any kind, as described in the Apache License 2.0. Limitations of liability are governed by that license and applicable law.
 
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
 
 See [SECURITY.md](SECURITY.md) for security guidance and vulnerability reporting.
+
+
+https://github.com/user-attachments/assets/22236590-6bd5-4b33-8a8e-cfe347387680
+
