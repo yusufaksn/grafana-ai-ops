@@ -1,0 +1,183 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <div>
+      <h2>MCP Tools</h2>
+      <p>Manage Grafana MCP tool permissions.</p>
+    </div>
+
+    <button
+      mat-flat-button
+      [disabled]="busy()"
+      (click)="syncTools()">
+      <mat-icon>sync</mat-icon>
+      {{ syncing() ? 'Synchronizing...' : 'Sync Tools' }}
+    </button>
+  </div>
+
+  <div class="statistics">
+
+    <div class="stat-card">
+      <mat-icon>extension</mat-icon>
+      <div>
+        <span>Total Tools</span>
+        <strong>{{ totalCount() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <mat-icon class="enabled-text">check_circle</mat-icon>
+      <div>
+        <span>Enabled</span>
+        <strong class="enabled-text">{{ enabledCount() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <mat-icon>block</mat-icon>
+      <div>
+        <span>Disabled</span>
+        <strong>{{ disabledCount() }}</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toolbar">
+
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Search tools</mat-label>
+
+      <mat-icon matPrefix>search</mat-icon>
+
+      <input
+        matInput
+        [value]="search()"
+        (input)="search.set($any($event.target).value)">
+
+      @if (search()) {
+        <button
+          mat-icon-button
+          matSuffix
+          aria-label="Clear search"
+          (click)="search.set('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+
+    </mat-form-field>
+
+    <mat-button-toggle-group
+      [value]="statusFilter()"
+      (change)="statusFilter.set($event.value)">
+
+      <mat-button-toggle value="all">
+        All
+      </mat-button-toggle>
+
+      <mat-button-toggle value="enabled">
+        Enabled
+      </mat-button-toggle>
+
+      <mat-button-toggle value="disabled">
+        Disabled
+      </mat-button-toggle>
+
+    </mat-button-toggle-group>
+
+  </div>
+
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate"/>
+  }
+
+  @if (error()) {
+    <div class="error-message">
+      {{ error() }}
+    </div>
+  }
+
+  <div class="result-count">
+    Showing {{ filteredTools().length }} of {{ totalCount() }} tools
+  </div>
+
+  <div class="tools-grid">
+
+    @for (tool of filteredTools(); track tool.id) {
+
+      <div
+        class="tool-card"
+        [class.tool-enabled]="tool.enabled && tool.available"
+        [class.tool-unavailable]="!tool.available">
+
+        <div class="tool-header">
+
+          <div class="tool-icon">
+            <mat-icon>build</mat-icon>
+          </div>
+
+          <mat-checkbox
+            [checked]="tool.enabled"
+            [disabled]="busy() || (!tool.available && !tool.enabled)"
+            [aria-label]="'Enable ' + tool.name"
+            (change)="updateStatus(tool, $event.checked)">
+          </mat-checkbox>
+
+        </div>
+
+        <h3 class="tool-name">
+          {{ tool.name }}
+        </h3>
+
+        <p
+          class="tool-description"
+          [matTooltip]="tool.description || ''">
+          {{ tool.description || 'No description available.' }}
+        </p>
+
+        <div class="tool-footer">
+
+          <span
+            class="tool-status"
+            [class.status-enabled]="tool.enabled && tool.available"
+            [class.status-unavailable]="!tool.available">
+
+            <span class="status-dot"></span>
+
+            @if (!tool.available) {
+              Unavailable
+            } @else {
+              {{ tool.enabled ? 'Enabled' : 'Disabled' }}
+            }
+
+          </span>
+
+          <span
+            class="sync-date"
+            [matTooltip]="'Last synchronized: ' +
+              (tool.lastSyncedAt | date:'medium')">
+
+            <mat-icon>schedule</mat-icon>
+            {{ tool.lastSyncedAt | date:'dd MMM, HH:mm' }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+    } @empty {
+
+      @if (!loading()) {
+        <div class="empty-state">
+          <mat-icon>search_off</mat-icon>
+          <h3>No tools found</h3>
+          <p>Try changing your search or status filter.</p>
+        </div>
+      }
+
+    }
+
+  </div>
+
+</div>

@@ -63,7 +63,7 @@ class AiOpsChatServiceImpl(
             .system(systemPrompt)
             .messages(history)
             .user(message)
-            .tools(*grafanaTools.select(message))
+            .tools(*grafanaTools.select())
             .call()
             .chatResponse()
 
@@ -114,7 +114,7 @@ class AiOpsChatServiceImpl(
             .system(systemPrompt)
             .messages(history)
             .user(message)
-            .tools(*grafanaTools.select(message))
+            .tools(*grafanaTools.select())
             .stream()
             .chatResponse()
             .publishOn(Schedulers.boundedElastic())
