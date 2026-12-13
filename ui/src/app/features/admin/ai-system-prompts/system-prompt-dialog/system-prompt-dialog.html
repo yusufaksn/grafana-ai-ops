@@ -1,0 +1,63 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Edit System Prompt' : 'Add System Prompt' }}
+</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="prompt-form">
+
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Description</mat-label>
+      <input matInput formControlName="description">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>System Prompt</mat-label>
+
+      <textarea
+        matInput
+        formControlName="content"
+        class="prompt-editor"
+        rows="16"
+        spellcheck="false">
+      </textarea>
+
+      <mat-hint align="end">
+        {{ form.controls.content.value.length }} characters
+      </mat-hint>
+    </mat-form-field>
+
+    <div class="toggle-row">
+      <mat-slide-toggle formControlName="enabled">
+        Enabled
+      </mat-slide-toggle>
+
+      <mat-slide-toggle formControlName="isDefault">
+        Default Prompt
+      </mat-slide-toggle>
+    </div>
+
+    @if (error) {
+      <div class="error-message">{{ error }}</div>
+    }
+
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="loading">
+    Cancel
+  </button>
+
+  <button
+    mat-flat-button
+    (click)="save()"
+    [disabled]="form.invalid || loading">
+
+    {{ loading ? 'Saving...' : 'Save' }}
+  </button>
+</mat-dialog-actions>

@@ -48,6 +48,12 @@ export const routes: Routes = [
             .then(m => m.AiModels)
       },
       {
+        path: 'ai-system-prompts',
+        loadComponent: () =>
+          import('./features/admin/ai-system-prompts/ai-system-prompts')
+            .then(m => m.AiSystemPrompts)
+      },
+      {
         path: 'usage-limits',
         loadComponent: () =>
           import('./features/admin/usage-limits/usage-limits')

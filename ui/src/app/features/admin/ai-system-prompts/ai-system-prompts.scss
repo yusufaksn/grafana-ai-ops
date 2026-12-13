@@ -1,0 +1,75 @@
+.page-container {
+  padding: 24px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    color: var(--app-text-secondary);
+    font-size: 13px;
+  }
+}
+
+.table-container {
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+table {
+  width: 100%;
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+
+  &.active {
+    color: #81c784;
+    background: rgba(129, 199, 132, 0.1);
+  }
+
+  &.inactive {
+    color: #ef5350;
+    background: rgba(239, 83, 80, 0.1);
+  }
+}
+
+.default-icon {
+  color: #ffca28;
+}
+
+.mat-column-actions {
+  width: 120px;
+  white-space: nowrap;
+}
+
+.mat-column-default {
+  width: 90px;
+}
+
+.empty-state {
+  padding: 32px;
+  text-align: center;
+}
+
+.error-message {
+  padding: 12px 0;
+  color: #ef5350;
+  font-size: 13px;
+}
