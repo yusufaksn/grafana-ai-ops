@@ -286,7 +286,3 @@ The software is provided on an "AS IS" BASIS, without warranties or conditions o
 Licensed under the [Apache License 2.0](LICENSE).
 
 See [SECURITY.md](SECURITY.md) for security guidance and vulnerability reporting.
-
-
-https://github.com/user-attachments/assets/22236590-6bd5-4b33-8a8e-cfe347387680
-
