@@ -4,8 +4,7 @@ AI-powered observability assistant for investigating application performance, se
 
 ## Demo
 
-https://github.com/user-attachments/assets/f3f4d3fd-48f5-4549-8bb6-2c9d4bdf1a20
-
+https://github.com/user-attachments/assets/7e85712e-d2bd-4c09-a1ad-4adc60df0560
 
 Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP with a Kotlin/Spring AI backend and an Angular web interface. It supports local and cloud LLMs, configurable system prompts, administrator-controlled MCP tools, and per-user token management.
 
