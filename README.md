@@ -21,90 +21,11 @@ Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP wit
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    UI["Angular Web UI<br/>AI Assistant · Admin Panel"]
-
-    subgraph MODELS["LLM Providers · Dynamic per-request selection"]
-        direction LR
-        LOCAL["Ollama<br/>Host · Qwen3.5 9B"]
-        OPENAI["OpenAI<br/>GPT"]
-        CLAUDE["Anthropic<br/>Claude"]
-        GEMINI["Google<br/>Gemini"]
-    end
-
-    subgraph COMPOSE["Docker Compose · grafana-ai-ops"]
-        subgraph AI["AI & MCP Layer"]
-            APP["AI Ops Service · :8081<br/>Kotlin / Spring Boot / Spring AI<br/>JWT · RBAC · AI orchestration"]
-            FACTORY["Chat Model Factory<br/>Provider & model selection"]
-            CONFIG["System Prompt Management<br/>Active default prompt"]
-            REGISTRY["MCP Tool Registry<br/>Discovery · Sync · Enabled tools"]
-            USAGE["Token Management<br/>Daily / monthly quotas · Usage reports"]
-            HISTORY["Conversation Management<br/>Persistent history · Context"]
-            AIDB[("AI Ops PostgreSQL 17 · :5433<br/>Users · Providers · Models · Prompts<br/>MCP Tools · Quotas · Usage · Conversations")]
-            MCP["Grafana MCP · :8000<br/>Authenticated · Read-only"]
-        end
-
-        subgraph OBS["Observability Layer"]
-            GRAFANA["Grafana · :3000"]
-            PROM["Prometheus · :9090<br/>Metrics"]
-            LOKI["Loki · :3100<br/>Logs"]
-            ALLOY["Grafana Alloy<br/>Docker socket · Log collector"]
-        end
-
-        subgraph WORKLOAD["Monitored Workload"]
-            TICKET["Ticket Service · :8080<br/>Spring Boot / Actuator"]
-            DB[("Ticket PostgreSQL 17 · :5432")]
-        end
-    end
-
-    UI <-->|"REST / SSE · JWT"| APP
-    APP --> FACTORY
-    APP --> CONFIG
-    APP --> REGISTRY
-    APP --> USAGE
-    APP --> HISTORY
-    FACTORY --> AIDB
-    CONFIG --> AIDB
-    REGISTRY --> AIDB
-    USAGE --> AIDB
-    HISTORY --> AIDB
-    APP -->|"User management"| AIDB
-    APP <-->|HTTP| LOCAL
-    APP <-.->|HTTPS| OPENAI
-    APP <-.->|HTTPS| CLAUDE
-    APP <-.->|HTTPS| GEMINI
-    REGISTRY <-->|"Tool discovery"| MCP
-    APP <-->|"Streamable HTTP · Selected tools"| MCP
-    MCP <-->|"Grafana API · Service account"| GRAFANA
-    GRAFANA <-->|PromQL| PROM
-    GRAFANA <-->|LogQL| LOKI
-    PROM -->|Scrape metrics| TICKET
-    TICKET -->|Container logs| ALLOY
-    DB -->|Container logs| ALLOY
-    ALLOY -->|Push logs| LOKI
-    TICKET -->|JDBC| DB
-
-    classDef client fill:#E2E8F0,stroke:#64748B,color:#0F172A
-    classDef ai fill:#EDE9FE,stroke:#7C3AED,color:#2E1065,stroke-width:1.5px
-    classDef local fill:#DCFCE7,stroke:#15803D,color:#14532D,stroke-width:1.5px
-    classDef cloud fill:#F1F5F9,stroke:#64748B,color:#334155
-    classDef obs fill:#CCFBF1,stroke:#0F766E,color:#134E4A
-    classDef workload fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
-
-    class UI client
-    class APP,FACTORY,CONFIG,REGISTRY,USAGE,HISTORY,MCP,AIDB ai
-    class LOCAL local
-    class OPENAI,CLAUDE,GEMINI cloud
-    class GRAFANA,PROM,LOKI,ALLOY obs
-    class TICKET,DB workload
-
-    style MODELS fill:#F8FAFC,stroke:#94A3B8,stroke-dasharray:5 4,color:#334155
-    style COMPOSE fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,color:#0F172A
-    style AI fill:#F5F3FF,stroke:#C4B5FD,color:#4C1D95
-    style OBS fill:#F0FDFA,stroke:#99F6E4,color:#115E59
-    style WORKLOAD fill:#EFF6FF,stroke:#93C5FD,color:#1E40AF
-```
+<p align="center">
+  <img src="docs/images/architecture.png"
+       alt="Grafana AI Ops — System Architecture"
+       width="100%">
+</p>
 
 The AI Ops service checks the authenticated user's quota, resolves the selected provider and model, loads the default system prompt and conversation history, and supplies enabled, available MCP tools to the model. Spring AI orchestrates tool calls and response generation; completed responses and reported token usage are persisted in PostgreSQL.
 
