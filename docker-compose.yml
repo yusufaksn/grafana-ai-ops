@@ -62,6 +62,30 @@ services:
       - "3100:3100"
     restart: unless-stopped
 
+  tempo-init:
+    image: busybox:1.37.0
+    container_name: gao-tempo-init
+    user: "0:0"
+    command: ["chown", "-R", "10001:10001", "/var/tempo"]
+    volumes:
+      - tempo-data:/var/tempo
+    restart: "no"
+
+  tempo:
+    image: grafana/tempo:2.9.0
+    container_name: gao-tempo
+    command:
+      - -config.file=/etc/tempo/tempo.yml
+    volumes:
+      - ./infra/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+    depends_on:
+      tempo-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   alloy:
     image: grafana/alloy:v1.8.1
     container_name: gao-alloy
@@ -75,8 +99,10 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "12345:12345"
+      - "127.0.0.1:4318:4318"
     depends_on:
       - loki
+      - tempo
     restart: unless-stopped
 
   grafana:
@@ -94,6 +120,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - tempo
     restart: unless-stopped
 
   mcp-grafana:
@@ -131,6 +158,10 @@ services:
       MCP_GRAFANA_URL: http://mcp-grafana:8000
       MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:?MCP_GRAFANA_SERVER_TOKEN is required}
 
+      # OpenTelemetry Tracing
+      OTLP_ENDPOINT: http://alloy:4318/v1/traces
+      TRACING_SAMPLING_PROBABILITY: ${TRACING_SAMPLING_PROBABILITY:-1.0}
+
       # PostgreSQL
       AI_OPS_DB_HOST: ai-ops-postgres
       AI_OPS_DB_PORT: 5432
@@ -155,6 +186,8 @@ services:
       ai-ops-postgres:
         condition: service_healthy
       mcp-grafana:
+        condition: service_started
+      alloy:
         condition: service_started
     restart: unless-stopped
 
@@ -182,3 +215,4 @@ volumes:
   loki-data:
   grafana-data:
   ai-ops-postgres-data:
+  tempo-data:

@@ -3,6 +3,7 @@ package com.grafanaaiops.aiops.chat.component
 import com.grafanaaiops.aiops.chat.factory.AiChatModelFactory
 import com.grafanaaiops.aiops.chat.repository.AiModelRepository
 import com.grafanaaiops.aiops.chat.repository.AiProviderRepository
+import io.micrometer.observation.ObservationRegistry
 import org.springframework.ai.chat.client.ChatClient
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
@@ -13,7 +14,8 @@ import java.util.UUID
 class AiChatClientProvider(
     private val aiChatModelFactory: AiChatModelFactory,
     private val aiModelRepository: AiModelRepository,
-    private val aiProviderRepository: AiProviderRepository
+    private val aiProviderRepository: AiProviderRepository,
+    private val observationRegistry: ObservationRegistry
 ) {
 
     fun getChatClient(modelId: UUID): ChatClient {
@@ -38,7 +40,11 @@ class AiChatClientProvider(
         }
 
         return ChatClient.builder(
-            aiChatModelFactory.create(provider, model.name)
+            aiChatModelFactory.create(provider, model.name),
+            observationRegistry,
+            null,
+            null,
+            null
         ).build()
     }
 }

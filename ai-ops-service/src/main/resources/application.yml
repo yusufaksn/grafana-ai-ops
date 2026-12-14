@@ -76,9 +76,25 @@ management:
     web:
       exposure:
         include: health,info
+
   endpoint:
     health:
       show-details: never
+
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+  otlp:
+    metrics:
+      export:
+        enabled: false
 
 logging:
   level:
