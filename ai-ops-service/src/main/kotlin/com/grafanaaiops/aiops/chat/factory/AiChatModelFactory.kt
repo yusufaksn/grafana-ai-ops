@@ -1,23 +1,28 @@
+
 package com.grafanaaiops.aiops.chat.factory
 
 import com.grafanaaiops.aiops.chat.model.AiProviderEntity
 import com.google.genai.Client
+import org.springframework.ai.anthropic.AnthropicChatModel
+import org.springframework.ai.anthropic.AnthropicChatOptions
 import org.springframework.ai.chat.model.ChatModel
+import org.springframework.ai.google.genai.GoogleGenAiChatModel
+import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.ai.ollama.OllamaChatModel
 import org.springframework.ai.ollama.api.OllamaApi
 import org.springframework.ai.ollama.api.OllamaChatOptions
 import org.springframework.ai.openai.OpenAiChatModel
 import org.springframework.ai.openai.OpenAiChatOptions
-import org.springframework.ai.anthropic.AnthropicChatModel
-import org.springframework.ai.anthropic.AnthropicChatOptions
-import org.springframework.ai.google.genai.GoogleGenAiChatModel
-import org.springframework.ai.google.genai.GoogleGenAiChatOptions
 import org.springframework.core.env.Environment
 import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import org.springframework.web.reactive.function.client.WebClient
 
 @Component
 class AiChatModelFactory(
-    private val environment: Environment
+    private val environment: Environment,
+    private val restClientBuilder: RestClient.Builder,
+    private val webClientBuilder: WebClient.Builder
 ) {
 
     fun create(provider: AiProviderEntity, modelName: String): ChatModel {
@@ -36,14 +41,21 @@ class AiChatModelFactory(
     ): ChatModel {
         val api = OllamaApi.builder()
             .baseUrl(resolve(provider.baseUrlRef, "spring.ai.ollama.base-url"))
+            .restClientBuilder(restClientBuilder.clone())
+            .webClientBuilder(webClientBuilder.clone())
             .build()
+
+        val numCtx = environment.getRequiredProperty(
+            "spring.ai.ollama.chat.num-ctx",
+            Int::class.javaObjectType
+        )
 
         return OllamaChatModel.builder()
             .ollamaApi(api)
             .options(
                 OllamaChatOptions.builder()
                     .model(modelName)
-                    .numCtx(32768)
+                    .numCtx(numCtx)
                     .build()
             )
             .build()
@@ -96,11 +108,15 @@ class AiChatModelFactory(
     }
 
     private fun resolve(ref: String?, expectedRef: String): String {
-        require(ref == expectedRef) { "Invalid configuration reference" }
+        require(ref == expectedRef) {
+            "Invalid configuration reference"
+        }
 
         return environment.getRequiredProperty(expectedRef)
             .also {
-                require(it.isNotBlank()) { "Missing configuration: $expectedRef" }
+                require(it.isNotBlank()) {
+                    "Missing configuration: $expectedRef"
+                }
             }
     }
 }

@@ -1,3 +1,4 @@
+
 server:
   port: 8081
 
@@ -7,6 +8,11 @@ spring:
 
   config:
     import: "optional:file:../.env[.properties]"
+
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 180s
 
   datasource:
     url: jdbc:postgresql://${AI_OPS_DB_HOST:localhost}:${AI_OPS_DB_PORT:5433}/${AI_OPS_DB_NAME:ai_ops}
