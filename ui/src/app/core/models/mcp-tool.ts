@@ -1,5 +1,6 @@
 export interface McpTool {
   id: string;
+  serverName: string;
   name: string;
   description: string | null;
   inputSchema: Record<string, unknown>;

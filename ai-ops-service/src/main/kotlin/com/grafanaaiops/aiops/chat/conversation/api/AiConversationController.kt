@@ -29,6 +29,10 @@ class AiConversationController(
         )
     }
 
+    @GetMapping("/{id}/messages")
+    fun messages(@PathVariable id: UUID) =
+        ApiResponse(data = aiConversationService.messages(id), status = HttpStatus.OK.value())
+
     @GetMapping("/{id}")
     fun findById(
         @PathVariable id: UUID

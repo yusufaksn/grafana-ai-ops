@@ -10,7 +10,8 @@ data class ChatRequest(
     @field:NotBlank
     val message: String,
 
-    val conversationId: UUID? = null
+    val conversationId: UUID? = null,
+    val mcpServerId: UUID? = null
 )
 
 data class AiChatResult(

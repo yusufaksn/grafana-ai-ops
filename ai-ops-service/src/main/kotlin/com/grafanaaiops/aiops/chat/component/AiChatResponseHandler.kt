@@ -20,7 +20,8 @@ class AiChatResponseHandler(
         userId: UUID,
         conversationId: UUID,
         modelId: UUID,
-        response: ChatResponse
+        response: ChatResponse,
+        mcpServerId: UUID? = null
     ) {
         trackUsage(userId, modelId, response)
 
@@ -32,7 +33,8 @@ class AiChatResponseHandler(
                 conversationId,
                 modelId,
                 MessageRole.ASSISTANT,
-                content
+                content,
+                mcpServerId
             )
         }
     }

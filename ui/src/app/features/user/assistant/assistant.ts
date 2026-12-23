@@ -34,6 +34,7 @@ import { AiModel } from '../../../core/models/ai-model';
 
 import {
   Conversation,
+  ChatMcpServer,
   ChatMessage
 } from '../../../core/models/ai-chat';
 
@@ -77,7 +78,16 @@ export class Assistant implements OnInit {
   messagesByConversation =
     signal<Record<string, ChatMessage[]>>({});
 
-  createdHere = signal<string[]>([]);
+  servers = signal<ChatMcpServer[]>([]);
+  selectedServerId = signal<string | null>(null);
+  loadingServers = signal(false);
+  serverError = signal(false);
+  loadingHistory = signal(false);
+
+  serverReady = computed(() => {
+    const id = this.selectedServerId();
+    return !this.loadingServers() && (id === '' || this.servers().some(s => s.id === id && s.available));
+  });
 
   loadingModels = signal(false);
   loadingConversations = signal(false);
@@ -98,7 +108,7 @@ export class Assistant implements OnInit {
   ];
 
   busy = computed(() =>
-    this.sending() || this.mutating()
+    this.sending() || this.mutating() || this.loadingHistory()
   );
 
   filteredModels = computed(() =>
@@ -122,13 +132,36 @@ export class Assistant implements OnInit {
     )
   );
 
-  historyUnavailable = computed(() => {
-    const id = this.activeId();
+  serverLabel(id?: string | null): string {
+    if (!id) return 'No MCP';
+    return this.servers().find(server => server.id === id)?.name ?? 'Unavailable server';
+  }
 
-    return !!id && !this.createdHere().includes(id);
-  });
+  private defaultServer(): string | null {
+    const available = this.servers().filter(server => server.available);
+    if (!available.length) return '';
+    return available.length === 1 ? available[0].id : null;
+  }
+
+  async loadServers(): Promise<void> {
+    if (this.loadingServers()) return;
+    this.loadingServers.set(true);
+    this.serverError.set(false);
+    try {
+      const response = await firstValueFrom(this.chatService.getMcpServers());
+      this.servers.set(response.data);
+      if (!this.activeId()) this.selectedServerId.set(this.defaultServer());
+    } catch {
+      this.serverError.set(true);
+      this.servers.set([]);
+      if (!this.activeId()) this.selectedServerId.set('');
+    } finally {
+      this.loadingServers.set(false);
+    }
+  }
 
   ngOnInit(): void {
+    this.loadServers();
     this.loadModels();
     this.loadConversations();
   }
@@ -234,18 +267,42 @@ export class Assistant implements OnInit {
     if (this.busy()) return;
 
     this.activeId.set(null);
+    this.selectedServerId.set(this.defaultServer());
     this.draft = '';
     this.error.set('');
   }
 
-  selectConversation(conversation: Conversation): void {
+  async selectConversation(conversation: Conversation): Promise<void> {
     if (this.busy()) return;
-
     this.activeId.set(conversation.id);
+    this.selectedServerId.set(conversation.mcpServerId ?? '');
     this.draft = '';
     this.error.set('');
-
+    if (!this.messagesByConversation()[conversation.id]) {
+      this.loadingHistory.set(true);
+      try {
+        const response = await firstValueFrom(this.chatService.getMessages(conversation.id));
+        this.setMessages(conversation.id, response.data.map(item => ({
+          role: item.role,
+          content: item.content,
+          mcpServerId: item.mcpServerId,
+          html: item.role === 'ASSISTANT' ? this.renderMarkdown(item.content) : undefined
+        })));
+      } catch (err) {
+        this.error.set(this.getErrorMessage(err, 'Unable to load conversation history.'));
+      } finally {
+        this.loadingHistory.set(false);
+      }
+    }
     this.scrollToBottom();
+  }
+
+  private renderMarkdown(content: string): string | undefined {
+    try {
+      return marked.parse(content, { async: false });
+    } catch {
+      return undefined;
+    }
   }
 
   selectSuggestion(message: string): void {
@@ -268,6 +325,7 @@ export class Assistant implements OnInit {
 
     const message = this.draft.trim();
     const modelId = this.selectedModelId();
+    const mcpServerId = this.selectedServerId() || null;
 
     const selectedModelExists = this.filteredModels().some(
       model => model.id === modelId
@@ -277,6 +335,7 @@ export class Assistant implements OnInit {
       !message ||
       !modelId ||
       !selectedModelExists ||
+      !this.serverReady() ||
       this.busy() ||
       this.loadingModels()
     ) {
@@ -295,7 +354,7 @@ export class Assistant implements OnInit {
       if (!conversationId) {
 
         const response = await firstValueFrom(
-          this.chatService.createConversation(message)
+          this.chatService.createConversation(message, mcpServerId)
         );
 
         const conversation = response.data;
@@ -305,11 +364,6 @@ export class Assistant implements OnInit {
         this.conversations.update(items => [
           conversation,
           ...items
-        ]);
-
-        this.createdHere.update(ids => [
-          ...ids,
-          conversation.id
         ]);
 
         this.activeId.set(conversationId);
@@ -322,6 +376,7 @@ export class Assistant implements OnInit {
         ...previousMessages,
         {
           role: 'USER',
+          mcpServerId,
           content: message
         }
       ]);
@@ -331,6 +386,7 @@ export class Assistant implements OnInit {
       const response = await firstValueFrom(
         this.chatService.chat({
           modelId,
+          mcpServerId,
           message,
           conversationId
         })
@@ -338,22 +394,21 @@ export class Assistant implements OnInit {
 
       const content = response.data.response;
 
-      let html: string | undefined;
-
-      try {
-        html = marked.parse(content, { async: false });
-      } catch {
-        html = undefined;
-      }
+      const html = this.renderMarkdown(content);
+      this.conversations.update(items => items.map(item =>
+        item.id === conversationId ? { ...item, mcpServerId } : item
+      ));
 
       this.setMessages(conversationId, [
         ...previousMessages,
         {
           role: 'USER',
+          mcpServerId,
           content: message
         },
         {
           role: 'ASSISTANT',
+          mcpServerId,
           content,
           html
         }
@@ -366,6 +421,9 @@ export class Assistant implements OnInit {
       }
 
       this.draft = message;
+      if ((err as { status?: number })?.status === 409) {
+        await this.loadServers();
+      }
 
       this.error.set(
         this.getErrorMessage(
@@ -474,12 +532,9 @@ export class Assistant implements OnInit {
         return result;
       });
 
-      this.createdHere.update(ids =>
-        ids.filter(id => id !== conversation.id)
-      );
-
       if (this.activeId() === conversation.id) {
         this.activeId.set(null);
+        this.selectedServerId.set(this.defaultServer());
         this.draft = '';
       }
 

@@ -6,7 +6,12 @@ import java.util.UUID
 
 interface AiMessageRepository : JpaRepository<AiMessageEntity, UUID> {
 
-    fun findTop10ByConversationIdOrderByCreatedAtDescIdDesc(
+    fun findTop10ByConversationIdAndMcpServerIdOrderByCreatedAtDescIdDesc(
+        conversationId: UUID,
+        mcpServerId: UUID?
+    ): List<AiMessageEntity>
+
+    fun findByConversationIdOrderByCreatedAtAscIdAsc(
         conversationId: UUID
     ): List<AiMessageEntity>
 }

@@ -14,8 +14,11 @@ class McpToolEntity(
     @GeneratedValue(strategy = GenerationType.UUID)
     var id: UUID? = null,
 
-    @Column(nullable = false, unique = true, length = 255)
+    @Column(nullable = false, length = 255)
     var name: String,
+
+    @Column(name = "server_name", nullable = false, length = 128)
+    var serverName: String = "grafana",
 
     @Column(columnDefinition = "TEXT")
     var description: String? = null,

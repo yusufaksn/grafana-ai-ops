@@ -241,6 +241,8 @@
 
 .model-config {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   flex-shrink: 0;
   gap: 12px;
@@ -571,7 +573,7 @@
 
   .provider-select,
   .model-select {
-    flex: 1;
+    flex: 1 1 135px;
     width: auto;
   }
 

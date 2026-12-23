@@ -4,6 +4,8 @@ import { ApiResponse } from '../models/api-response';
 
 import {
   Conversation,
+  ChatMessage,
+  ChatMcpServer,
   ChatRequest,
   ChatResponse
 } from '../models/ai-chat';
@@ -14,16 +16,24 @@ export class AiChatService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/ai';
 
+  getMcpServers() {
+    return this.http.get<ApiResponse<ChatMcpServer[]>>(`${this.url}/mcp/servers`);
+  }
+
+  getMessages(id: string) {
+    return this.http.get<ApiResponse<ChatMessage[]>>(`${this.url}/conversations/${id}/messages`);
+  }
+
   getConversations() {
     return this.http.get<ApiResponse<Conversation[]>>(
       `${this.url}/conversations`
     );
   }
 
-  createConversation(message: string) {
+  createConversation(message: string, mcpServerId: string | null) {
     return this.http.post<ApiResponse<Conversation>>(
       `${this.url}/conversations`,
-      { message }
+      { message, mcpServerId }
     );
   }
 

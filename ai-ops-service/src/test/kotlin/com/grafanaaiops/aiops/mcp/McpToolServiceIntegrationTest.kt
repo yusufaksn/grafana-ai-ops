@@ -249,6 +249,25 @@ class McpToolServiceIntegrationTest {
     }
 
     @Test
+    fun `same name can be enabled independently per server`() {
+        val name = UUID.randomUUID().toString()
+        entityManager.createNativeQuery("""
+            insert into mcp_servers (name, code, enabled, base_url_ref)
+            values ('Logs', 'logs', true, 'app.mcp.servers.logs.base-url')
+        """).executeUpdate()
+        for (server in listOf("grafana", "logs")) {
+            repository.saveAndFlush(McpToolEntity(
+                name = name, serverName = server, inputSchema = emptyMap(), enabled = server == "logs"
+            ))
+        }
+        val enabled = selector.getEnabledToolNames()
+        assertTrue(name in enabled["logs"].orEmpty())
+        assertFalse(name in enabled["grafana"].orEmpty())
+        entityManager.createNativeQuery("update mcp_servers set enabled = false where code = 'logs'").executeUpdate()
+        assertTrue(selector.getEnabledToolNames()["logs"].isNullOrEmpty())
+    }
+
+    @Test
     fun `should return only enabled and available tool names`() {
         val enabled = createTool(
             enabled = true,
@@ -267,7 +286,7 @@ class McpToolServiceIntegrationTest {
 
         entityManager.clear()
 
-        val names = selector.getEnabledToolNames()
+        val names = selector.getEnabledToolNames()["grafana"].orEmpty()
 
         assertTrue(names.contains(enabled.name))
         assertFalse(names.contains(disabled.name))
@@ -279,7 +298,7 @@ class McpToolServiceIntegrationTest {
         val created = createTool(enabled = true)
 
         assertTrue(
-            selector.getEnabledToolNames().contains(created.name)
+            selector.getEnabledToolNames()["grafana"].orEmpty().contains(created.name)
         )
 
         service.updateStatus(
@@ -290,7 +309,7 @@ class McpToolServiceIntegrationTest {
         entityManager.clear()
 
         assertFalse(
-            selector.getEnabledToolNames().contains(created.name)
+            selector.getEnabledToolNames()["grafana"].orEmpty().contains(created.name)
         )
     }
 
@@ -335,7 +354,7 @@ class McpToolServiceIntegrationTest {
 
         SecurityContextHolder.clearContext()
 
-        val names = selector.getEnabledToolNames()
+        val names = selector.getEnabledToolNames()["grafana"].orEmpty()
 
         assertTrue(names.contains(created.name))
     }

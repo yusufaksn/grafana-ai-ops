@@ -115,6 +115,19 @@
       </div>
 
       <div class="model-config">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="provider-select">
+          <mat-label>MCP Server</mat-label>
+          <mat-select [value]="selectedServerId()" [disabled]="busy() || loadingServers()"
+                      (selectionChange)="selectedServerId.set($event.value)">
+            @for (server of servers(); track server.id) {
+              <mat-option [value]="server.id" [disabled]="!server.available">
+                {{ server.name }}{{ server.available ? '' : ' (no tools available)' }}
+              </mat-option>
+            }
+            <mat-option value="">No MCP</mat-option>
+          </mat-select>
+        </mat-form-field>
+
 
         <mat-form-field appearance="outline"
                         subscriptSizing="dynamic"
@@ -187,13 +200,8 @@
 
       <div class="message-content">
 
-        @if (historyUnavailable()) {
-
-          <div class="history-notice">
-            Previous messages are currently unavailable.
-            You can continue this conversation.
-          </div>
-
+        @if (loadingHistory()) {
+          <div class="history-notice">Loading conversation…</div>
         }
 
         @if (!activeId() && !sending()) {
@@ -255,7 +263,7 @@
               <div class="assistant-response">
 
                 <div class="message-author">
-                  AI Assistant
+                  AI Assistant · {{ serverLabel(message.mcpServerId) }}
                 </div>
 
                 @if (message.html !== undefined) {
@@ -305,6 +313,13 @@
     </div>
 
     <div class="composer-container">
+
+      @if (serverError() || (selectedServerId() && !serverReady() && !loadingServers())) {
+        <div class="error-message" role="alert">
+          {{ serverError() ? 'Unable to load MCP servers.' : 'Saved MCP server unavailable. Choose another server or No MCP.' }}
+          <button mat-button [disabled]="busy() || loadingServers()" (click)="loadServers()">Retry</button>
+        </div>
+      }
 
       @if (modelError()) {
 
@@ -356,6 +371,7 @@
                   aria-label="Send message"
                   [disabled]="busy()
                               || loadingModels()
+                              || !serverReady()
                               || !draft.trim()
                               || !selectedProviderId()
                               || !selectedModelId()">
@@ -380,7 +396,11 @@
 
         } @else {
 
-          AI-generated analysis may require verification.
+          @if (!serverReady()) {
+            Select an MCP server or choose No MCP.
+          } @else {
+            AI-generated analysis may require verification.
+          }
 
         }
 

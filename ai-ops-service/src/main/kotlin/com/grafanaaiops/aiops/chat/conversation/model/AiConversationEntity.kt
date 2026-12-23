@@ -12,6 +12,9 @@ class AiConversationEntity(
     var userId: UUID,
 
     @Column(name = "title", nullable = false, length = 255)
-    var title: String
+    var title: String,
+
+    @Column(name = "mcp_server_id")
+    var mcpServerId: UUID? = null
 
 ) : BaseModel()

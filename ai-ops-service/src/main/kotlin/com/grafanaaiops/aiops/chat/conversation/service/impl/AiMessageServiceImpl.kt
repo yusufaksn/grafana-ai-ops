@@ -25,7 +25,8 @@ class AiMessageServiceImpl(
         conversationId: UUID,
         modelId: UUID,
         role: MessageRole,
-        content: String
+        content: String,
+        mcpServerId: UUID?
     ) {
         val conversation = findConversation(userId, conversationId)
 
@@ -34,10 +35,12 @@ class AiMessageServiceImpl(
                 conversationId = conversationId,
                 modelId = modelId,
                 role = role,
-                content = content
+                content = content,
+                mcpServerId = mcpServerId
             )
         )
 
+        if (role == MessageRole.USER) conversation.mcpServerId = mcpServerId
         conversation.updatedAt = Instant.now()
         conversation.updatedBy = userId
     }
@@ -45,12 +48,13 @@ class AiMessageServiceImpl(
     @Transactional(readOnly = true)
     override fun getHistory(
         userId: UUID,
-        conversationId: UUID
+        conversationId: UUID,
+        mcpServerId: UUID?
     ): List<AiMessageEntity> {
         findConversation(userId, conversationId)
 
         return aiMessageRepository
-            .findTop10ByConversationIdOrderByCreatedAtDescIdDesc(conversationId)
+            .findTop10ByConversationIdAndMcpServerIdOrderByCreatedAtDescIdDesc(conversationId, mcpServerId)
             .reversed()
     }
 

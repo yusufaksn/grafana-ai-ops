@@ -43,6 +43,42 @@ Only enabled and available tools are supplied to the model. Keeping the tool set
 
 ![MCP tool selection in the admin panel](docs/images/tool-select.png)
 
+### Managing MCP servers
+
+**Admin → MCP Servers** controls which Streamable HTTP servers users may select. **Admin → MCP Tools** controls individual tools on those servers. In the assistant, choose one **MCP Server** or **No MCP**. A new chat preselects the only usable server when there is exactly one. A server needs a successful sync and at least one enabled tool to be usable.
+
+The assistant restores the last server used when opening a conversation. Changing it affects subsequent messages. The transcript shows earlier messages across servers, while the model receives history and tools only for the current selection. If a saved server becomes unavailable, choose another server or **No MCP** to continue.
+
+Migration V17 adds `mcp_server_id` to `ai_conversations` and `ai_messages`. Existing records keep a null ID because their original server cannot be inferred reliably. The chat API exposes enabled options through `GET /api/ai/mcp/servers`. Send `mcpServerId` when creating a conversation and on each regular or streaming chat request. A missing or null ID runs without MCP tools. The transcript endpoint `GET /api/ai/conversations/{id}/messages` checks conversation ownership.
+
+Grafana is registered as enabled during migration V16 to preserve existing access. New servers start disabled. The database stores configuration references following the AI provider pattern. Credentials stay in the backend configuration.
+
+1. Add a server under the existing `app.mcp.servers` section in `ai-ops-service/src/main/resources/application.yml`. For example, add `logs` alongside `grafana`.
+
+   ```yaml
+   app:
+     mcp:
+       servers:
+         logs:
+           base-url: ${MCP_LOGS_URL:https://logs.example.org}
+           api-key: ${MCP_LOGS_TOKEN:}
+   ```
+
+2. Supply the environment variables to the backend process or its Compose service. Use read-only credentials. Restart after changing the YAML or environment.
+3. Open **Admin → MCP Servers → Add Server**. Enter a display name, the matching code `logs` and the endpoint path, typically `/mcp`. The form derives `app.mcp.servers.logs.base-url` and `app.mcp.servers.logs.api-key`. Clear **Use a bearer token** for unauthenticated servers.
+4. Select **Enable for all users** and save. The service discovers tools immediately. Enable the required tools in **MCP Tools**. Use **Sync Enabled Servers** to retry discovery if a server is unavailable.
+
+Admin changes apply without restarting the backend. Disabling a server disconnects it while retaining its tool permissions. Deleting it or changing its endpoint or authentication mode clears those permissions. Use a new code when replacing a server with a different service. Review customized system prompts that restrict tool use to Grafana.
+
+### Limiting model input
+
+| Environment variable | Default | Effect |
+| --- | ---: | --- |
+| `CHAT_HISTORY_MAX_CHARS` | 12000 | Keeps the newest messages within the last ten, starting with a user message. Set to 0 to omit history. |
+| `MCP_RESULT_MAX_CHARS` | 16000 | Limits each tool result and appends a truncation notice when shortened. Set to 0 to keep full results. |
+
+These character limits reduce input size without changing stored messages or the current question. Token counts vary by model. Narrow the time range or filters if a tool result is truncated.
+
 ## Token Management
 
 Administrators configure daily and/or monthly token limits per user and model. At least one quota must be configured before a user can chat with that model.

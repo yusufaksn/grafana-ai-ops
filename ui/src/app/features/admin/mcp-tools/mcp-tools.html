@@ -3,7 +3,7 @@
   <div class="page-header">
     <div>
       <h2>MCP Tools</h2>
-      <p>Manage Grafana MCP tool permissions.</p>
+      <p>Manage tool permissions by MCP server.</p>
     </div>
 
     <button
@@ -11,7 +11,7 @@
       [disabled]="busy()"
       (click)="syncTools()">
       <mat-icon>sync</mat-icon>
-      {{ syncing() ? 'Synchronizing...' : 'Sync Tools' }}
+      {{ syncing() ? 'Synchronizing...' : 'Sync Enabled Servers' }}
     </button>
   </div>
 
@@ -44,6 +44,16 @@
   </div>
 
   <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>MCP server</mat-label>
+      <mat-select [value]="server()" (selectionChange)="server.set($event.value)">
+        <mat-option value="">All servers</mat-option>
+        @for (name of servers(); track name) {
+          <mat-option [value]="name">{{ name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
 
     <mat-form-field appearance="outline" class="search-field">
       <mat-label>Search tools</mat-label>
@@ -91,6 +101,10 @@
     <mat-progress-bar mode="indeterminate"/>
   }
 
+  @if (syncWarning()) {
+    <div role="alert" class="error-message">{{ syncWarning() }}</div>
+  }
+
   @if (error()) {
     <div class="error-message">
       {{ error() }}
@@ -116,10 +130,12 @@
             <mat-icon>build</mat-icon>
           </div>
 
+          <span class="server-name">{{ tool.serverName }}</span>
+
           <mat-checkbox
             [checked]="tool.enabled"
             [disabled]="busy() || (!tool.available && !tool.enabled)"
-            [aria-label]="'Enable ' + tool.name"
+            [aria-label]="'Enable ' + tool.serverName + ' / ' + tool.name"
             (change)="updateStatus(tool, $event.checked)">
           </mat-checkbox>
 

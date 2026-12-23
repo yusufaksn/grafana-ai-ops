@@ -11,7 +11,7 @@ import com.grafanaaiops.aiops.chat.conversation.service.AiMessageService
 import com.grafanaaiops.aiops.chat.dto.AiSystemPromptResponse
 import com.grafanaaiops.aiops.chat.service.AiSystemPromptService
 import com.grafanaaiops.aiops.chat.service.AiTokenUsageService
-import com.grafanaaiops.aiops.chat.service.GrafanaToolService
+import com.grafanaaiops.aiops.chat.service.McpChatToolService
 import com.grafanaaiops.aiops.chat.service.impl.AiOpsChatServiceImpl
 import com.grafanaaiops.aiops.common.component.CurrentUserIdProvider
 import org.junit.jupiter.api.Assertions.*
@@ -37,7 +37,7 @@ import java.util.UUID
 class AiOpsChatServiceImplTest {
 
     @Mock
-    private lateinit var grafanaTools: GrafanaToolService
+    private lateinit var mcpTools: McpChatToolService
 
     @Mock
     private lateinit var aiTokenUsageService: AiTokenUsageService
@@ -91,6 +91,7 @@ class AiOpsChatServiceImplTest {
     private val modelId = UUID.randomUUID()
     private val conversationId = UUID.randomUUID()
 
+    private val serverId = UUID.randomUUID()
     private val message = "Analyze CPU usage"
     private val systemPrompt = "You are an observability assistant."
 
@@ -100,7 +101,7 @@ class AiOpsChatServiceImplTest {
 
         `when`(
             aiConversationService.create(
-                CreateAiConversationRequest(message)
+                CreateAiConversationRequest(message, serverId)
             )
         ).thenReturn(conversationResponse)
 
@@ -111,13 +112,13 @@ class AiOpsChatServiceImplTest {
 
         prepareCall(response)
 
-        val result = service.chat(modelId, message, null)
+        val result = service.chat(modelId, message, null, serverId)
 
         assertEquals(conversationId, result.conversationId)
         assertEquals("CPU usage is normal", result.response)
 
         verify(aiConversationService).create(
-            CreateAiConversationRequest(message)
+            CreateAiConversationRequest(message, serverId)
         )
 
         verifyPrompt()
@@ -126,7 +127,8 @@ class AiOpsChatServiceImplTest {
             userId,
             conversationId,
             modelId,
-            response
+            response,
+            serverId
         )
     }
 
@@ -146,7 +148,8 @@ class AiOpsChatServiceImplTest {
         val result = service.chat(
             modelId,
             message,
-            conversationId
+            conversationId,
+            serverId
         )
 
         assertEquals(conversationId, result.conversationId)
@@ -160,7 +163,8 @@ class AiOpsChatServiceImplTest {
             userId,
             conversationId,
             modelId,
-            response
+            response,
+            serverId
         )
     }
 
@@ -172,7 +176,8 @@ class AiOpsChatServiceImplTest {
         val result = service.chat(
             modelId,
             message,
-            conversationId
+            conversationId,
+            serverId
         )
 
         assertEquals(conversationId, result.conversationId)
@@ -228,7 +233,8 @@ class AiOpsChatServiceImplTest {
         val result = service.stream(
             modelId,
             message,
-            conversationId
+            conversationId,
+            serverId
         )
 
         assertEquals(conversationId, result.conversationId)
@@ -255,6 +261,7 @@ class AiOpsChatServiceImplTest {
         assertEquals(userId, invocation.arguments[0])
         assertEquals(conversationId, invocation.arguments[1])
         assertEquals(modelId, invocation.arguments[2])
+        assertEquals(serverId, invocation.arguments[4])
 
         val aggregatedResponse =
             invocation.arguments[3] as ChatResponse
@@ -305,7 +312,8 @@ class AiOpsChatServiceImplTest {
         val result = service.stream(
             modelId,
             message,
-            conversationId
+            conversationId,
+            serverId
         )
 
         val exception = assertThrows(IllegalStateException::class.java) {
@@ -333,7 +341,8 @@ class AiOpsChatServiceImplTest {
         `when`(
             aiConversationHistoryProvider.getHistory(
                 userId,
-                conversationId
+                conversationId,
+                serverId
             )
         ).thenReturn(history)
 
@@ -343,7 +352,7 @@ class AiOpsChatServiceImplTest {
         `when`(systemPromptResponse.content)
             .thenReturn(systemPrompt)
 
-        `when`(grafanaTools.select())
+        `when`(mcpTools.select(serverId))
             .thenReturn(arrayOf(toolCallback))
 
         `when`(chatClient.prompt())
@@ -365,7 +374,8 @@ class AiOpsChatServiceImplTest {
 
         verify(aiConversationHistoryProvider).getHistory(
             userId,
-            conversationId
+            conversationId,
+            serverId
         )
 
         verify(aiMessageService).record(
@@ -373,11 +383,12 @@ class AiOpsChatServiceImplTest {
             conversationId,
             modelId,
             MessageRole.USER,
-            message
+            message,
+            serverId
         )
 
         verify(aiSystemPromptService).findDefault()
-        verify(grafanaTools).select()
+        verify(mcpTools).select(serverId)
 
         verify(requestSpec).system(systemPrompt)
         verify(requestSpec).messages(history)

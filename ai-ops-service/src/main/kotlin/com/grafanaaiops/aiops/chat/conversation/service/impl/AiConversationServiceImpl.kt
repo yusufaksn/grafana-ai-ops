@@ -3,6 +3,9 @@ package com.grafanaaiops.aiops.chat.conversation.service.impl
 import com.grafanaaiops.aiops.chat.conversation.dto.AiConversationResponse
 import com.grafanaaiops.aiops.chat.conversation.dto.CreateAiConversationRequest
 import com.grafanaaiops.aiops.chat.conversation.dto.UpdateAiConversationRequest
+import com.grafanaaiops.aiops.chat.conversation.dto.AiMessageResponse
+import com.grafanaaiops.aiops.chat.conversation.repository.AiMessageRepository
+import com.grafanaaiops.aiops.chat.service.McpChatToolService
 import com.grafanaaiops.aiops.chat.conversation.model.AiConversationEntity
 import com.grafanaaiops.aiops.chat.conversation.repository.AiConversationRepository
 import com.grafanaaiops.aiops.chat.conversation.service.AiConversationService
@@ -18,6 +21,8 @@ import java.util.UUID
 class AiConversationServiceImpl(
     private val aiConversationRepository: AiConversationRepository,
     private val currentUserIdProvider: CurrentUserIdProvider,
+    private val messages: AiMessageRepository,
+    private val mcpTools: McpChatToolService,
     private val softDeleteComponent: SoftDeleteComponent
 ) : AiConversationService {
 
@@ -33,11 +38,20 @@ class AiConversationServiceImpl(
         return toResponse(findEntityById(id))
     }
 
+    @Transactional(readOnly = true)
+    override fun messages(id: UUID): List<AiMessageResponse> {
+        findEntityById(id)
+        return messages.findByConversationIdOrderByCreatedAtAscIdAsc(id)
+            .map { AiMessageResponse(it.role, it.content, it.mcpServerId) }
+    }
+
     @Transactional
     override fun create(
         request: CreateAiConversationRequest
     ): AiConversationResponse {
+        request.mcpServerId?.let { mcpTools.select(it) }
         val entity = AiConversationEntity(
+            mcpServerId = request.mcpServerId,
             userId = currentUserIdProvider.getCurrentUserId(),
             title = request.message.trim().take(60)
         )
@@ -84,7 +98,8 @@ class AiConversationServiceImpl(
             userId = entity.userId,
             title = entity.title,
             createdAt = entity.createdAt,
-            updatedAt = entity.updatedAt
+            updatedAt = entity.updatedAt,
+            mcpServerId = entity.mcpServerId
         )
     }
 }

@@ -16,10 +16,10 @@ class McpToolRegistry(
 ) {
 
     @Transactional
-    fun register(tools: List<McpSchema.Tool>) {
+    fun register(server: String, tools: List<McpSchema.Tool>) {
         val now = Instant.now()
 
-        val existingTools = repository.findAll()
+        val existingTools = repository.findAllByServerName(server)
             .associateBy { it.name }
 
         val discoveredNames = tools
@@ -39,6 +39,7 @@ class McpToolRegistry(
             if (existing == null) {
                 repository.save(
                     McpToolEntity(
+                        serverName = server,
                         name = tool.name(),
                         description = tool.description(),
                         inputSchema = inputSchema,
@@ -77,6 +78,15 @@ class McpToolRegistry(
                 it.updatedAt = now
                 it.updatedBy = "SYSTEM"
             }
+    }
+
+    @Transactional
+    fun disableMissingServers(servers: Set<String>) {
+        repository.findAllByAvailableTrue().filter { it.serverName !in servers }.forEach {
+            it.available = false
+            it.updatedAt = Instant.now()
+            it.updatedBy = "SYSTEM"
+        }
     }
 
     private fun toMap(value: Any): Map<String, Any?> {

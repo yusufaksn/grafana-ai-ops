@@ -11,11 +11,13 @@ interface AiMessageService {
         conversationId: UUID,
         modelId: UUID,
         role: MessageRole,
-        content: String
+        content: String,
+        mcpServerId: UUID? = null
     )
 
     fun getHistory(
         userId: UUID,
-        conversationId: UUID
+        conversationId: UUID,
+        mcpServerId: UUID? = null
     ): List<AiMessageEntity>
 }

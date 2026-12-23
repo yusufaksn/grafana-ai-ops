@@ -77,8 +77,17 @@
 
 /* Search and filters */
 
+.server-name {
+  flex: 1;
+  margin-inline: 10px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   margin-bottom: 12px;

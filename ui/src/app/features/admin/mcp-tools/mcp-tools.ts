@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +20,7 @@ type StatusFilter = 'all' | 'enabled' | 'disabled';
   imports: [
     DatePipe,
     MatCheckboxModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatFormFieldModule,
@@ -40,6 +42,12 @@ export class McpTools implements OnInit {
   readonly updatingId = signal<string | null>(null);
 
   readonly error = signal('');
+  readonly syncWarning = signal('');
+  readonly server = signal('');
+  readonly servers = computed(() => [...new Set(this.tools().map(tool => tool.serverName))].sort());
+  readonly serverTools = computed(() =>
+    this.tools().filter(tool => !this.server() || tool.serverName === this.server())
+  );
   readonly search = signal('');
   readonly statusFilter = signal<StatusFilter>('all');
 
@@ -48,22 +56,22 @@ export class McpTools implements OnInit {
   );
 
   readonly totalCount = computed(() =>
-    this.tools().length
+    this.serverTools().length
   );
 
   readonly enabledCount = computed(() =>
-    this.tools().filter(tool => tool.enabled).length
+    this.serverTools().filter(tool => tool.enabled).length
   );
 
   readonly disabledCount = computed(() =>
-    this.tools().filter(tool => !tool.enabled).length
+    this.serverTools().filter(tool => !tool.enabled).length
   );
 
   readonly filteredTools = computed(() => {
     const search = this.search().trim().toLowerCase();
     const status = this.statusFilter();
 
-    return this.tools().filter(tool => {
+    return this.serverTools().filter(tool => {
       const matchesSearch =
         tool.name.toLowerCase().includes(search) ||
         (tool.description ?? '').toLowerCase().includes(search);
@@ -142,13 +150,19 @@ export class McpTools implements OnInit {
       return;
     }
 
+    this.syncWarning.set('');
     this.syncing.set(true);
     this.error.set('');
 
     this.service.sync().pipe(
       finalize(() => this.syncing.set(false))
     ).subscribe({
-      next: () => this.loadTools(),
+      next: response => {
+        if (response.data?.length) {
+          this.syncWarning.set('Unable to sync MCP servers: ' + response.data.join(', '));
+        }
+        this.loadTools();
+      },
       error: err => {
         this.error.set(
           err.error?.message ?? 'MCP synchronization failed.'

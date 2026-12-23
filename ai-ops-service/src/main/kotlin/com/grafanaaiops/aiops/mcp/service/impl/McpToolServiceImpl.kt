@@ -23,7 +23,7 @@ class McpToolServiceImpl(
 ) : McpToolService {
 
     override fun findAll(): List<McpToolResponse> =
-        repository.findAllByOrderByNameAsc()
+        repository.findManagedTools()
             .map(McpToolResponse::from)
 
     override fun findById(id: UUID): McpToolResponse =

@@ -7,6 +7,7 @@ import java.util.UUID
 data class McpToolResponse(
     val id: UUID,
     val name: String,
+    val serverName: String,
     val description: String?,
     val inputSchema: Map<String, Any?>,
     val annotations: Map<String, Any?>?,
@@ -22,6 +23,7 @@ data class McpToolResponse(
         fun from(entity: McpToolEntity) = McpToolResponse(
             id = entity.id!!,
             name = entity.name,
+            serverName = entity.serverName,
             description = entity.description,
             inputSchema = entity.inputSchema,
             annotations = entity.annotations,

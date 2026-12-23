@@ -59,13 +59,13 @@ class McpToolController(
     }
 
     @PostMapping("/sync")
-    fun sync(): ResponseEntity<ApiResponse<Unit>> {
-        mcpToolSynchronizer.sync()
+    fun sync(): ResponseEntity<ApiResponse<List<String>>> {
+        val failures = mcpToolSynchronizer.sync()
 
         return ResponseEntity.ok(
             ApiResponse(
-                data = Unit,
-                message = "MCP tools synchronized successfully",
+                data = failures,
+                message = if (failures.isEmpty()) "MCP tools synchronized successfully" else "Some MCP servers failed",
                 status = HttpStatus.OK.value()
             )
         )

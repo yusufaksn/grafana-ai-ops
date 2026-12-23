@@ -12,7 +12,7 @@ import com.grafanaaiops.aiops.chat.dto.AiChatStreamResult
 import com.grafanaaiops.aiops.chat.service.AiOpsChatService
 import com.grafanaaiops.aiops.chat.service.AiSystemPromptService
 import com.grafanaaiops.aiops.chat.service.AiTokenUsageService
-import com.grafanaaiops.aiops.chat.service.GrafanaToolService
+import com.grafanaaiops.aiops.chat.service.McpChatToolService
 import com.grafanaaiops.aiops.common.component.CurrentUserIdProvider
 import org.springframework.ai.chat.model.MessageAggregator
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable
@@ -23,7 +23,7 @@ import java.util.UUID
 
 @Service
 class AiOpsChatServiceImpl(
-    private val grafanaTools: GrafanaToolService,
+    private val mcpTools: McpChatToolService,
     private val aiTokenUsageService: AiTokenUsageService,
     private val currentUserIdProvider: CurrentUserIdProvider,
     private val aiConversationService: AiConversationService,
@@ -40,7 +40,8 @@ class AiOpsChatServiceImpl(
     override fun chat(
         modelId: UUID,
         message: String,
-        conversationId: UUID?
+        conversationId: UUID?,
+        mcpServerId: UUID?
     ): AiChatResult {
 
         val userId = currentUserIdProvider.getCurrentUserId()
@@ -48,22 +49,24 @@ class AiOpsChatServiceImpl(
 
         aiTokenUsageService.checkLimit(userId, modelId)
 
-        val currentConversationId = resolveConversation(conversationId, message)
-        val history = aiConversationHistoryProvider.getHistory(userId, currentConversationId)
+        val tools = mcpTools.select(mcpServerId)
+        val currentConversationId = resolveConversation(conversationId, message, mcpServerId)
+        val history = aiConversationHistoryProvider.getHistory(userId, currentConversationId, mcpServerId)
 
         aiMessageService.record(
             userId,
             currentConversationId,
             modelId,
             MessageRole.USER,
-            message
+            message,
+            mcpServerId
         )
 
         val response = chatClient.prompt()
             .system(systemPrompt)
             .messages(history)
             .user(message)
-            .tools(*grafanaTools.select())
+            .tools(*tools)
             .call()
             .chatResponse()
 
@@ -72,7 +75,8 @@ class AiOpsChatServiceImpl(
                 userId,
                 currentConversationId,
                 modelId,
-                it
+                it,
+                mcpServerId
             )
         }
 
@@ -86,7 +90,8 @@ class AiOpsChatServiceImpl(
     override fun stream(
         modelId: UUID,
         message: String,
-        conversationId: UUID?
+        conversationId: UUID?,
+        mcpServerId: UUID?
     ): AiChatStreamResult {
 
         val userId = currentUserIdProvider.getCurrentUserId()
@@ -99,22 +104,24 @@ class AiOpsChatServiceImpl(
 
         aiTokenUsageService.checkLimit(userId, modelId)
 
-        val currentConversationId = resolveConversation(conversationId, message)
-        val history = aiConversationHistoryProvider.getHistory(userId, currentConversationId)
+        val tools = mcpTools.select(mcpServerId)
+        val currentConversationId = resolveConversation(conversationId, message, mcpServerId)
+        val history = aiConversationHistoryProvider.getHistory(userId, currentConversationId, mcpServerId)
 
         aiMessageService.record(
             userId,
             currentConversationId,
             modelId,
             MessageRole.USER,
-            message
+            message,
+            mcpServerId
         )
 
         val responses = chatClient.prompt()
             .system(systemPrompt)
             .messages(history)
             .user(message)
-            .tools(*grafanaTools.select())
+            .tools(*tools)
             .stream()
             .chatResponse()
             .publishOn(Schedulers.boundedElastic())
@@ -127,7 +134,8 @@ class AiOpsChatServiceImpl(
                             userId,
                             currentConversationId,
                             modelId,
-                            response
+                            response,
+                            mcpServerId
                         )
                     },
                     securityContext
@@ -144,10 +152,11 @@ class AiOpsChatServiceImpl(
 
     private fun resolveConversation(
         conversationId: UUID?,
-        message: String
+        message: String,
+        mcpServerId: UUID?
     ): UUID {
         return conversationId ?: aiConversationService.create(
-            CreateAiConversationRequest(message)
+            CreateAiConversationRequest(message, mcpServerId)
         ).id
     }
 }

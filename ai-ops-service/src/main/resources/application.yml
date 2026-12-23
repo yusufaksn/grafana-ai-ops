@@ -57,25 +57,21 @@ spring:
 
     mcp:
       client:
-        enabled: true
-        name: ai-ops-service
-        version: 0.0.1
-        type: SYNC
-        request-timeout: 30s
-        streamable-http:
-          connections:
-            grafana:
-              url: ${MCP_GRAFANA_URL:http://localhost:8000}
-              endpoint: /mcp
+        enabled: false  # Clients are created for active database records only.
 
   jackson:
     default-property-inclusion: non_null
 
 app:
-  grafana:
-    mcp:
-      token: ${MCP_GRAFANA_SERVER_TOKEN}
-      sync-cron: "0 0 3 * * MON"
+  chat:
+    history-max-chars: ${CHAT_HISTORY_MAX_CHARS:12000}
+  mcp:
+    result-max-chars: ${MCP_RESULT_MAX_CHARS:16000}
+    servers:
+      grafana:
+        base-url: ${MCP_GRAFANA_URL:http://localhost:8000}
+        api-key: ${MCP_GRAFANA_SERVER_TOKEN:}
+    sync-cron: "0 0 3 * * MON"
 
 management:
   endpoints:

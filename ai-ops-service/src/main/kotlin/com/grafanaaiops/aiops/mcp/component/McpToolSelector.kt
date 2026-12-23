@@ -10,9 +10,9 @@ class McpToolSelector(
 ) {
 
     @Transactional(readOnly = true)
-    fun getEnabledToolNames(): Set<String> {
-        return repository.findAllByEnabledTrueAndAvailableTrue()
-            .map { it.name }
-            .toSet()
+    fun getEnabledToolNames(): Map<String, Set<String>> {
+        return repository.findActiveToolNames()
+            .groupBy({ it.serverName }, { it.name })
+            .mapValues { it.value.toSet() }
     }
 }

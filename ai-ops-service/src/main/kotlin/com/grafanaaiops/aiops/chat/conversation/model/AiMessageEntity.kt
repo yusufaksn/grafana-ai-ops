@@ -26,6 +26,9 @@ class AiMessageEntity(
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     var content: String,
 
+    @Column(name = "mcp_server_id")
+    var mcpServerId: UUID? = null,
+
     @Column(name = "created_at", nullable = false)
     var createdAt: Instant = Instant.now()
 )

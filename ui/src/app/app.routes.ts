@@ -54,6 +54,12 @@ export const routes: Routes = [
             .then(m => m.AiSystemPrompts)
       },
       {
+        path: 'mcp-servers',
+        loadComponent: () =>
+          import('./features/admin/mcp-servers/mcp-servers')
+            .then(m => m.McpServers)
+      },
+      {
         path: 'mcp-tools',
         loadComponent: () =>
           import('./features/admin/mcp-tools/mcp-tools')

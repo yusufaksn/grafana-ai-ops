@@ -3,6 +3,7 @@ package com.grafanaaiops.aiops.chat.api
 import com.grafanaaiops.aiops.chat.dto.AiChatResult
 import com.grafanaaiops.aiops.chat.dto.ChatRequest
 import com.grafanaaiops.aiops.chat.service.AiOpsChatService
+import com.grafanaaiops.aiops.chat.service.McpChatToolService
 import com.grafanaaiops.aiops.common.dto.ApiResponse
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -17,7 +18,11 @@ import reactor.core.publisher.Flux
 @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
 class ChatController(
     private val aiOpsChatService: AiOpsChatService,
+    private val mcpTools: McpChatToolService
 ) {
+
+    @GetMapping("/mcp/servers")
+    fun servers() = ApiResponse(data = mcpTools.options(), status = 200)
 
     @PostMapping("/chat")
     fun chat(
@@ -28,7 +33,8 @@ class ChatController(
                 data = aiOpsChatService.chat(
                     request.modelId,
                     request.message,
-                    request.conversationId
+                    request.conversationId,
+                    request.mcpServerId
                 ),
                 message = "Analysis completed successfully",
                 status = HttpStatus.OK.value()
@@ -46,7 +52,8 @@ class ChatController(
         val result = aiOpsChatService.stream(
             request.modelId,
             request.message,
-            request.conversationId
+            request.conversationId,
+            request.mcpServerId
         )
 
         return ResponseEntity.ok()

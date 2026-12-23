@@ -34,7 +34,7 @@ export class McpToolService {
   }
 
   sync() {
-    return this.http.post<ApiResponse<unknown>>(
+    return this.http.post<ApiResponse<string[]>>(
       `${this.apiUrl}/sync`,
       {}
     );

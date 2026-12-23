@@ -9,12 +9,14 @@ interface AiOpsChatService {
     fun chat(
         modelId: UUID,
         message: String,
-        conversationId: UUID? = null
+        conversationId: UUID? = null,
+        mcpServerId: UUID? = null
     ): AiChatResult
 
     fun stream(
         modelId: UUID,
         message: String,
-        conversationId: UUID? = null
+        conversationId: UUID? = null,
+        mcpServerId: UUID? = null
     ): AiChatStreamResult
 }
