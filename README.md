@@ -4,19 +4,21 @@ AI-powered observability assistant for investigating application performance, se
 
 ## Demo
 
-https://github.com/user-attachments/assets/7e85712e-d2bd-4c09-a1ad-4adc60df0560
+https://github.com/user-attachments/assets/7f6680d6-6242-42f2-8cb5-1b2ba70aa107
 
-Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP with a Kotlin/Spring AI backend and an Angular web interface. It supports local and cloud LLMs, configurable system prompts, administrator-controlled MCP tools, and per-user token management.
+Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP with a Kotlin/Spring AI backend and an Angular web interface. It supports local and cloud LLMs, multiple MCP server integrations, configurable system prompts, administrator-controlled MCP tools, and per-user token management.
 
 ## Features
 
 - **Angular web UI:** AI chat with streaming responses, persistent conversations, and an administration panel.
 - **Multi-provider and multi-model support:** Ollama, OpenAI, Anthropic Claude, and Google Gemini, with database-backed configuration and dynamic model selection per request.
 - **System prompt management:** Administrators can manage prompts and select the default prompt without restarting the application.
+- **Multi-MCP server support:** Register and manage multiple Streamable HTTP MCP servers, select the relevant server per chat request, and manage tool permissions independently for each server. Grafana MCP remains the default integration.
 - **Dynamic MCP tool management:** Automatic tool discovery and synchronization, availability tracking, manual synchronization, and administrator-controlled tool selection.
 - **Token management:** Daily and monthly token quotas per user and model, persistent usage tracking, and date-filtered daily usage reports.
 - **Authentication and authorization:** JWT authentication, `ADMIN` and `USER` roles, and administrator-only configuration management.
 - **Observability:** Prometheus metrics, Loki logs, service health checks, and slow SQL investigation through read-only Grafana MCP tools.
+- **AI request tracing:** Inspect AI Ops requests, LLM calls, and MCP tool callback executions directly in Grafana Tempo, including span durations and the execution flow.
 - **Persistence and deployment:** Separate PostgreSQL databases, Flyway migrations, audit fields, soft deletion, and Docker Compose infrastructure.
 
 ## Architecture
@@ -27,9 +29,11 @@ Grafana AI Ops combines Prometheus metrics and Loki logs through Grafana MCP wit
        width="100%">
 </p>
 
-The AI Ops service checks the authenticated user's quota, resolves the selected provider and model, loads the default system prompt and conversation history, and supplies enabled, available MCP tools to the model. Spring AI orchestrates tool calls and response generation; completed responses and reported token usage are persisted in PostgreSQL.
+The AI Ops service checks the authenticated user's quota, resolves the selected provider and model, loads the default system prompt and conversation history, and supplies enabled, available tools from the selected MCP server to the model. Spring AI orchestrates tool calls and response generation; completed responses and reported token usage are persisted in PostgreSQL.
 
-Ollama runs on the host; cloud providers are optional. Database ports shown above are host ports. The default monitoring stack includes Prometheus and Loki.
+The multi-MCP architecture allows additional servers to be configured independently of Grafana. A chat request uses one selected MCP server at a time, or runs without MCP tools when no server is selected.
+
+Ollama runs on the host; cloud providers are optional. Database ports shown above are host ports. The default monitoring stack includes Prometheus, Loki, and Tempo.
 
 ## System Prompts & MCP Tools
 
@@ -43,7 +47,7 @@ Only enabled and available tools are supplied to the model. Keeping the tool set
 
 ![MCP tool selection in the admin panel](docs/images/tool-select.png)
 
-### Managing MCP servers
+### Multi-MCP server management
 
 **Admin → MCP Servers** controls which Streamable HTTP servers users may select. **Admin → MCP Tools** controls individual tools on those servers. In the assistant, choose one **MCP Server** or **No MCP**. A new chat preselects the only usable server when there is exactly one. A server needs a successful sync and at least one enabled tool to be usable.
 
@@ -102,7 +106,7 @@ Conversations and completed assistant responses are stored in PostgreSQL. The as
 
 **Backend:** Kotlin, Java 21, Spring Boot, Spring AI, Spring Security, Spring Data JPA, PostgreSQL 17, Flyway.
 
-**Observability & infrastructure:** Grafana MCP, Grafana, Prometheus, Loki, Grafana Alloy, Docker Compose.
+**Observability & infrastructure:** Grafana MCP, Grafana, Prometheus, Loki, Grafana Tempo, Grafana Alloy, Docker Compose.
 
 ## Getting Started
 
@@ -163,6 +167,8 @@ ollama pull qwen3.5:9b
 ```
 
 Cloud providers are optional and disabled by default. Configure their API keys and enable the desired provider and model. Select a model that supports tool calling. There is no global `AI_PROVIDER` setting; model selection is dynamic per request.
+
+**Local model considerations:** Response quality, tool selection, and multi-step analysis depend on the selected model. Smaller local models may occasionally need more specific prompts or provide less complete findings than more capable models. Both local and cloud models can be used effectively; choose a tool-calling model that fits your workload and available resources.
 
 ### 4. Start the application
 
